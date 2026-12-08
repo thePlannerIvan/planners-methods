@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "private": true,
   "type": "module",
-  "description": "Open-source Karpathy + OKF working-method wiki engine for distilling, querying, discussing, and evolving tacit professional craft.",
+  "description": "Open-source Markdown working-method wiki engine for distilling, querying, discussing, and evolving tacit professional craft.",
   "scripts": {
     "test": "node evals/run-all.mjs",
     "check:example": "node scripts/methods.mjs check --wiki-dir examples/starter-bundle --text"

@@ -20,6 +20,10 @@ _Avoid_: 项目原文副本、通用方法页、案例合集
 存放在 `wiki/` 的可迁移工作方法页面，随新案例、反例与人工讨论持续修订，页首置顶避坑红线，用真实案例条数标明验证底数，并通过相对 Markdown 链接互连；抽象止步于品类与平台，不建单品牌页。
 _Avoid_: 静态卡片、`lens`、单品牌活页
 
+**概念标识（concept_id）**:
+知识包内每篇方法页或案例底稿的唯一稳定标识：若 Frontmatter 显式声明 `id` 则取其值，否则默认取去掉 `.md` 后缀的库内相对路径（如 `wiki/category-upgrade-diagnosis`）；由 `list` / `query` / `check` 统一输出并供下游提案在 `project-memory.md` 中追溯引用。
+_Avoid_: `lens_id`、页面标题全文、带绝对路径的文件名
+
 **默认页型（Seed Types）**:
 引导方法页归类的五个核心类型——`method`（方法）、`recipe`（叙事配方）、`expression`（页面表达）、`platform`（平台实战）与 `category`（品类认知）。它们是起点而非封闭枚举，允许按需新增类型，也不绑定固定子目录。
 _Avoid_: 固定目录桶、强制模板类、封闭枚举

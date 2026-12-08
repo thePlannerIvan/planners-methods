@@ -192,8 +192,8 @@ npm run check:example # 校验内置脱敏示例库
 
 Planner's Desk 开源商业策略与内容工作流套件：
 
-- [Planners Proposal](https://github.com/thePlannerIvan/planners-proposal) —— 商业提案策略共创与 Storyline 主线工作台
-- [Planners Bypage](https://github.com/thePlannerIvan/planners-bypage) —— 逐页 PPT 文案展开、配图与核查工作台
+- [Planners Proposal](https://github.com/thePlannerIvan/planners-proposal) —— 商业提案策略共创与 Storyline 主线
+- [Planners Bypage](https://github.com/thePlannerIvan/planners-bypage) —— 逐页 PPT 文案展开、配图与独立事实核查
 - [Planners Note](https://github.com/thePlannerIvan/planners-note) —— 纯净 Markdown 实时协同编辑器
 - [Planners Board](https://github.com/thePlannerIvan/planners-board) —— 商业矢量画布与 PPTX/PDF 工作台
 - [Planners Fact Check](https://github.com/thePlannerIvan/planners-fact-check) —— 来源台账与独立上下文事实核查门禁

@@ -1,4 +1,4 @@
 interface:
   display_name: "Planners Methods"
-  short_description: "从历史项目与方案中提炼、检索并演进个人工作方法 Wiki（Karpathy + OKF）"
-  default_prompt: "使用 $planners-methods 初始化或挂载工作方法知识包，自动盘点并提炼历史项目，检索多跳方法图谱，或开展人机方法讨论与 check 校验。"
+  short_description: "从历史项目提炼、按目录检索并演进个人工作方法知识包（Markdown 方法库）"
+  default_prompt: "使用 $planners-methods 初始化或挂载个人工作方法知识包，先看目录挑读方法页与避坑红线，从历史项目提炼案例底稿与方法页，或讨论锁定个人判断并运行 check 校验。"

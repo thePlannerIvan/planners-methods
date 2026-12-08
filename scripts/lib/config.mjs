@@ -127,7 +127,7 @@ export function defaultSchemaMarkdown(title) {
 └── inbox/             ← 反思暂存区（随时记一笔，后续统一整理）
 \`\`\`
 
-## Frontmatter 约定（兼容 OKF 宽容格式）
+## Frontmatter 约定（简洁无冗余字段、允许自由扩展）
 
 解析器忽略未知自定义字段，可随时扩展：
 
@@ -188,7 +188,7 @@ export function initBundle(
   );
   writeFileSync(
     join(root, 'log.md'),
-    `# ${name} · 维护日志\n\n## [${date}] 初始化知识包\n- 建立 Karpathy + OKF 两层目录骨架（\`cases/\` + \`wiki/\` + \`inbox/\`）与双索引。\n`,
+    `# ${name} · 维护日志\n\n## [${date}] 初始化知识包\n- 建立案例与方法分离的两层目录骨架（\`cases/\` + \`wiki/\` + \`inbox/\`）与双索引。\n`,
     'utf8',
   );
 

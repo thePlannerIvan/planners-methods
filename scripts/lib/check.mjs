@@ -83,7 +83,7 @@ export function checkBundle(
       errors.push({
         code: 'missing_frontmatter',
         file: page.relPath,
-        message: '缺少 YAML Frontmatter（OKF 最小元数据头）',
+        message: '缺少 YAML Frontmatter（最小元数据头）',
       });
       continue;
     }

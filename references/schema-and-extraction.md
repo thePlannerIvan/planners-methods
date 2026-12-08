@@ -31,11 +31,12 @@
 
 ### Frontmatter 字段（简洁无冗余字段、允许自由扩展）
 
-工具忽略未知自定义字段，支持随时扩展；**不设主观打分 `confidence`**，直接用 `sources` 真实条数说明样本底数：
+工具忽略未知自定义字段，支持随时扩展；**不设主观打分 `confidence`**，直接用 `sources` 真实条数说明样本底数。每页的唯一标识 **`concept_id`** 优先取 Frontmatter 可选字段 `id`，缺省自动取去掉 `.md` 的库内相对路径（如 `wiki/category-upgrade-diagnosis`），库内须唯一（重复会被 `check` 报 `duplicate_concept_id` 拦截）：
 
 ```yaml
 # wiki/*.md 方法页
 ---
+id: category-upgrade-diagnosis  # 可选：自定义 concept_id；省略时默认取 wiki/<slug>
 type: method                    # 必填（不可为 case）；5 类默认页型：method | recipe | expression | platform | category
 domain: []                      # platform 与 category 推荐填写（如 [小红书]、[运动户外]），通用页留空
 title: 页面标题                  # 推荐（缺省取 H1）
