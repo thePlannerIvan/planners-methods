@@ -1,6 +1,6 @@
 ---
 name: planners-methods
-description: 维护与检索独立工作方法 Wiki 知识包（策略方法、叙事配方、页面表达、平台实战与品类认知）。用于：以目录先路由或按词检索工作方法与误用红线；扫描历史项目与过程文档全自动蒸馏初版知识包；人机讨论修订并升格人类权威锁；吸收方法收件箱、复审过期人类权威页与双索引退场；初始化/挂载知识包、门禁体检与编译单文件离线阅读页。
+description: 检索与维护个人工作方法库（策略方法、提案叙事、页面表达、平台与品类经验）。用于：写方案前查方法与避坑点；从历史项目提炼初版方法库；讨论修改并锁定个人认可的判断；整理日常反思、复审过期页或导出离线阅读页。
 ---
 
 # Planners Methods
@@ -9,85 +9,82 @@ description: 维护与检索独立工作方法 Wiki 知识包（策略方法、�
 
 ## 目标与判据（OKR）
 
-- **目标（Objective）**：以独立便携的纯净 Markdown `知识包`为真源，持续提炼、目录先路由消费并演进可迁移的`工作方法上下文`——覆盖策略破题与品牌策略方法（`method`）、叙事与推进节奏（`recipe`）、商业页面呈现语法（`expression`）、平台运营实战体感（`platform`）与品类/行业实战认知（`category`）——让人与下游代理共享同一份在反例与实践挑战中持续变锋利的活方法图谱。
-- **可观察判据（Key Results）**：
-  - **引擎与私有知识包解耦**：个人方法资产独立落盘并通过三层发现链（`--wiki-dir` → `PLANNERS_METHODS_DIR` → `~/.config/planners-methods/config.json`）挂载；开源引擎自身零私有方法与本机绝对路径，内置教学夹具不替代用户真实库。
-  - **两层图谱与 5 种子 + 宽容涌现**：`cases/`（单项目与单品牌`案例底稿`）与 `wiki/`（去项目化`活方法页`）严格分离，**单品牌专属知识留在 `cases/`，`wiki/` 止步于 `category` 与 `platform`**。活页以 5 个核心`类型种子`（`method` / `recipe` / `expression` / `platform` / `category`，允许 OKF 宽容涌现自定义页型）、可选 `domain` 作用域、真实 `sources` 样本量与置顶误用红线织图，运行 `scripts/methods.mjs check` 返回退出码 `0`（零硬错）。
-  - **六大演进领词统领质量**：所有提炼、修订与归并均围绕六组领词推进——**`De-contextualized`（去语境化）**、**`Practitioner Delta`（一线增量）**、**`Canonical Naming`（规范命名）**、**`Falsifiable Hypothesis`（可证伪假设）**、**`Counterexample Synthesis`（反例驱动升维）**与 **`Argumentative Progression`（论证推进）**（定义、反例挑战、同族归并升维与 Wiki-blind 先解码规程见参考手册）。
-  - **权威锁与过期共审闭环**：经实践者亲口确认或口述沉淀的活页标记 `authority: human`，任何自动提炼与收件合并严禁静默覆写；同时承认人类认知会随平台与市场演变过时——凡 `authority: human` 页面超期（`stale_human_page` / `human_review_due` / `needs_human_review`）或与新实战冲突时，代理必须主动发起人机复审讨论，由实践者拍板刷新、修订或双索引退场。
-  - **适用边界**：只沉淀可迁移的工作方法、一线实战认知与页面表达语法；方法页仅用于启发分析与表达，绝不充当当次项目的一手事实来源或替代事实核查，也与工作区内部运维记忆、外部行业新闻/通用认知库严格隔离。
+- **目标**：把散落在历史项目与实战复盘里的隐性经验，整理成独立的 Markdown 方法库，供写方案时快速查阅并在实践中持续迭代。
+- **核心判据**：
+  - **代码与内容分离**：本 Skill 只提供工具与规范；你的真实方法独立存放在本地目录，通过 `config` 绑定，内置示例只用于演示。
+  - **案例与方法分开**：单项目背景与单品牌细节留在 `cases/`；跨项目可复用的方法进入 `wiki/`，抽象止步于 `category` 和 `platform`，不为单个品牌建方法页。
+  - **先看目录再读正文**：查方法时先跑 `list`（或直接看 `index.md`），按类型、领域和摘要挑 3–5 篇读全文；仅在搜特定术语或查关联页时补跑 `query`。
+  - **保护人工判断并定期复审**：经人确认的页面标为 `authority: human`，自动流程不静默改动；页面到期或遇新反例时，先与用户讨论再决定更新或归档。
+  - **适用边界**：方法页只用来启发思路与避坑，不充当当前项目的一手事实来源，也不替代事实核查。
 
 ## 工具（Tools）
 
-`<M>` 为本 Skill 根目录；全部机械步骤统一收口到单入口 CLI `node "<M>/scripts/methods.mjs" <command>`。具体参数细节以 `<command> --help` 为准；stdout 默认输出结构化 JSON（加 `--text` 输出人类可读文本），stderr 输出诊断，退出码：`0` 成功、`1` 体检存在硬错误、`2` 参数或运行异常。
+`<M>` 为本 Skill 根目录；所有命令统一走 `node "<M>/scripts/methods.mjs" <command>`。具体参数、退出码与警告说明以 `<command> --help` 为准（stdout 默认输出 JSON，加 `--text` 输出文本）。
 
-| 命令 | 用途与输入 | 调用时机（Seam） | 结果消费 |
+| 命令 | 做什么 | 何时调用 | 怎么用结果 |
 |---|---|---|---|
-| `init <dir>` / `use <dir>` / `config` | 初始化标准知识包骨架、绑定活动知识包与源工作区、查看三层发现链解析状态 | 首次建库、切换目标库或任意路线起步探测配置时 | 核对 `configured`、`wiki_dir` 与 `source_roots`；未配置时按 `hint` 引导初始化，下游可选消费使用 `--optional` |
-| `list` | **目录先路由（Catalog-First）主入口**：紧凑列出全部现行活页（`active`/`draft`）的页型、`domain`、标签、样本量、权威态、鲜度提示与一句话摘要（可按页型、领域与下游标签预筛，见 `list --help`） | 提案研讨、逐页写作、日常方法问答或修订前查重时**优先执行** | 通览目录卡片（或直读 `index.md`），凭语义与标签挑选 3–5 篇目标活页后再读全文；不按页数分轨；见 `needs_human_review: true` 须先复审确认 |
-| `query [keywords...]` | **辅助定向查词与多跳追溯**：未传 `--domain` 时对 `platform`/`category` 活页启用标题/别名/领域/标签准入门槛，默认展开最相关前 5 条 1 跳邻居（过滤与展开参数见 `query --help`） | 按特定术语反查旧案例、定位冷门概念或沿图谱多跳回溯时辅助调用 | 读取 `results`（含 `concept_id`、`domain`、`source_count`、`pitfalls`、`page_structure`、`neighbors`），结合作用域与样本底数判断边界 |
-| `scan [roots...]` | 多源根降噪盘点（屏蔽媒体与缓存、无下载探测云端占位符、关联预提取 `.md`、对照 `cases/` 计算增量状态） | 全自动提炼历史工作区或增量补扫新项目前 | 按项目 `profile`（`process-rich` / `deliverable-led` / `notes-only`）与 `status` 分流精读；跳过 `cloud_only: true` 并在汇总说明 |
-| `extract <file>` | 轻量无重依赖抽取 `.md`/`.txt`/`.html`/`.pptx`/`.docx`/`.pdf` 正文（默认拒读云占位符） | 精读选定过程稿或终版交付物时 | 消费 `text` 与 `truncated` 提取业务僵局、决策转折与可迁移方法；PDF 存在 `pre_extracted_md` 时直读该 `.md` |
-| `check` | 单一门禁体检：拦截核心文件缺失、OKF 必填缺漏、断链、`cases`/`wiki` 串层、双索引错位等硬错；并汇总过期人类权威页队列（`human_review_due`）、`platform`/`category` 缺 `domain`（`missing_domain`）、`type` 单例漂移、孤立节点、超长活页、活跃活页体量软提示（`catalog_bloat_hint`）与收件箱积压 | 每次写入、蒸馏、修订、合并或归档后，以及定期治理体检时 | 硬错误清零至退出码 `0`；检出 `human_review_due`、`missing_domain`、`catalog_bloat_hint` 或其他软治理项时主动提交人机讨论 |
-| `render` | 内联工作台视觉令牌，编译零外链单文件离线阅读页（默认 `<wiki-dir>/wiki-viewer.html`） | 初版蒸馏完成、批量演进后或用户希望全景浏览图谱与双向链接时 | 确认 `out_path` 生成后打开交付查阅；需空间批注时按需以 `planners-review-core` 零改动挂载 |
+| `init` / `use` / `config` | 初始化方法库、切换绑定目录或查看当前配置 | 首次建库、换库或起步探测配置时 | 检查 `configured` 与路径；未绑定时引导初始化，下游调用加 `--optional` |
+| `list` | **主入口**：单行紧凑列出全部现行方法页的类型、领域、标签、样本数与摘要 | 写方案、做研讨或改页前查重时优先运行 | 扫一眼目录（或 `index.md`），挑 3–5 篇最贴合的直接读全文 |
+| `query [keywords...]` | **辅助查词**：按关键词定位冷门概念、反查旧案例或展开相关邻页 | 需要精确搜词或沿链接追上下文时补用 | 读取匹配结果、避坑红线与前 5 条关联邻页，结合样本数判断边界 |
+| `scan` / `extract` | 扫描历史项目目录（自动跳过媒体缓存与未下载云文件）并抽取文档正文 | 从历史工作区提炼或增量补扫新项目时 | 按项目资料密度分流精读；跳过 `cloud_only: true` 并在汇总中列出 |
+| `check` | 统一校验：拦截断链、缺字段、目录错位等硬错，并列出过期页、收件箱等治理提醒 | 每次写入、修订、合并或归档后 | 把硬错误清零（退出码 `0`），将过期人类确认页与软提醒交给用户拍板 |
+| `render` | 生成零外链的单文件离线阅读页（`wiki-viewer.html`） | 初版提炼、批量更新后或需要全景浏览时 | 打开生成的 HTML 查阅；需直接在网页上批注返修时可挂载 `planners-review-core` |
 
-知识包结构契约、5 种子页型与鲜度周期、单品类纯化与商业策略师专业语域纪律、工作区分流启发式、六大演进领词与提炼/归并规程、Wiki-blind 先解码与可选真实 Brief 盲测检验，以及权威锁冲突/过期共审规程，在执行提炼或治理分支前阅读 [知识包契约与提炼指南](references/schema-and-extraction.md)。
+目录结构、5 类默认页型与复审周期、六大提炼原则、写作风格和过期复审流程，在执行提炼或整理分支前阅读 [参考手册](references/schema-and-extraction.md)；统一术语见 [词表](GLOSSARY.md)。
 
 ## 执行路线（Playbook）
 
-### 中途重入（Mid-stream resumption）
+### 起步定位（Mid-stream resumption）
 
-起步先运行 `config` 确认当前活动知识包（非下游 `--optional` 探测且未配置时，先与用户确认路径并运行 `init <dir> --use` 或 `use <dir>`；绝不将内置教学夹具误作用户真实库）。按当下诉求与磁盘现况直接切入对应分支：
+先跑 `config` 确认当前绑定的方法库（非下游 `--optional` 探测且尚未绑定时，先与用户确认路径再运行 `init --use` 或 `use`，别把内置示例当真实库），再按当前需求直接进入对应分支：
 
-- 需要查策略方法、叙事配方、页面表达、平台打法、品类认知或误用红线 → **分支 1（Query）**
-- 给出工作目录、历史方案或云盘路径要求建库/增量补扫 → **分支 2（Auto-Ingest）**
-- 针对具体活页质疑、合并、反例修正或口述一线经验 → **分支 3（Discuss & Lock）**
-- 随手记录实战反思、吸收收件箱、同族归并升维、处理过期页或归档旧打法 → **分支 4（Evolve & Prune）**
-- 体检修复断链/索引或编译离线阅读页 → **分支 5（Check & Render）**
+- 写方案前查方法、页面表达、平台/品类经验或避坑点 → **分支 1（Query）**
+- 交来历史项目目录，要提炼初版或增量补扫 → **分支 2（Auto-Ingest）**
+- 讨论修改某篇方法页、补录隐性经验或锁定个人判断 → **分支 3（Discuss & Lock）**
+- 随手记一条反思、吸收 `inbox/`、合并同类页或处理过期页 → **分支 4（Evolve & Prune）**
+- 体检修错或重新生成离线阅读页 → **分支 5（Check & Render）**
 
 ---
 
-### 分支 1：目录先路由检索与应用（Query）
+### 分支 1：查方法与应用（Query）
 
-1. **目录先路由（唯一主入口）**：优先运行 `list --text`（下游调用方按需加 `--applies-to` / `--optional` 预筛；未绑定知识包时返回 `configured: false` 并优雅跳过），或直接通览 `index.md`。始终以现行目录作为唯一主路由路径（不设页数分轨），凭页型、领域作用域、标签与一句话摘要直接挑出最贴合当前项目的 **3–5 篇**目标活页，随后读取全文。
-2. **辅助定向查词（按需）**：仅在需要按特定专业术语反查旧案例、定位冷门概念或沿图谱追溯关联邻页时，辅助运行 `query`（未传 `--domain` 时 `platform`/`category` 活页须命中自身标题/别名/领域/标签才上榜；默认展开前 5 条 1 跳邻居，展开选项见 `query --help`）。
-3. **校验作用域、样本底数与过期权威页**：优先采用未过期的 `authority: human` 活页，审视每篇命中的 `domain` 作用域、`source_count`（`1案样本` 按可证伪假设审慎评估失效前提，`N案验证` 置信度更高）、置顶误用红线与页面表达结构；需要核对真实语境时顺着 `sources` 读取对应 `cases/*.md`。若命中活页返回 `needs_human_review: true`，在用于当前项目前须显式告知用户其已过 `stale_after` 期限，询问沿用、当场修正还是转入分支 4 复审。
-4. **完成判据**：已通过目录挑页直读（及必要时的辅助查词）结合当下项目语境输出方法建议，校验完作用域、样本底数与误用红线，采纳的 `concept_id` 已记入调用方记忆或对话摘要；方法库内容仅作思路启发，未替代任何当次项目一手事实。
+1. **先看目录选页**：运行 `list --text`（下游按需加 `--applies-to` / `--optional`，未绑定时自动跳过），或直接读 `index.md`。根据类型、领域、标签和一句话摘要，挑出最贴合当前项目的 **3–5 篇**读全文。
+2. **按需辅助查词**：只有需要按具体术语反查旧案例、找冷门概念或看关联邻页时，再补跑 `query`。
+3. **核对边界与时效**：优先采纳未过期的 `authority: human` 页面，留意每页的 `domain`、真实案例数（`1案样本` 按待检验假设看待）和页首避坑红线；需要还原项目背景时顺着 `sources` 读对应 `cases/*.md`。若命中页带有 `needs_human_review: true`，引用前先告知用户其已过 `stale_after`，确认沿用、修改还是归档。
+4. **完成判据**：结合当前项目给出可落地的方法建议与避坑提醒，记下采纳的 `concept_id`，且未把方法页当一手事实使用。
 
-### 分支 2：全自动工作区提炼（Auto-Ingest）
+### 分支 2：从历史项目提炼（Auto-Ingest）
 
-1. 加载 [知识包契约与提炼指南](references/schema-and-extraction.md)。
-2. 运行 `scan`（增量补扫加 `--only-pending`），按参考手册中的工作区分流启发式与云盘安全规则全自动分流精读（不中途打断反复追问；PDF 存在 `pre_extracted_md` 优先读 `.md`，遇 `cloud_only: true` 自动跳过并在汇总列明）。
-3. **Wiki-blind 先解码，再去项目化蒸馏**：
-   - **第一步（先不读 `wiki/` 独立解码）**：仅据原始项目材料在 `cases/<slug>.md` 写入单项目解码底稿（`type: case`，填全 `raw_sources` 以支撑增量判重），记录业务僵局、过程转折、关键取舍与单品牌专属语境，避免被既有 `wiki/` 锚定。
-   - **第二步（对照既有 `wiki/` 按六大领词与策略师语域蒸馏）**：先 `list`（按需辅以 `query`）检视现有活页，在 `wiki/<slug>.md` 创建或更新去项目化活方法页——归入 5 核心种子，`category` 恪守单品类独立成页并填好 `domain`，单品牌知识严格留在 `cases/`；遵循参考手册的商业策略师专业语域与业内常规用词，置顶误用红线，`1案样本` 写明样本边界与潜在失效前提，跨页相对链接织图；新草稿标为 `authority: synthesized`、`status: draft` 并设置匹配鲜度的 `stale_after`。若新案例与既有 `synthesized` 页结论冲突，直接做反例综合升维边界。
-   - **权威锁红线**：严禁静默覆写任何 `authority: human` 活页；若新案例补充了新边界或与既有 `authority: human` 判断冲突，写入 `inbox/` 冲突提案便签并在交付汇总中主动提请人机讨论。
-4. 更新 `index.md` 与倒序 `log.md`，运行 `check` 清零全部硬错误，并运行 `render` 生成离线阅读页（大批量蒸馏后可按参考手册执行可选的真实 Brief 盲测效用检验）。
-5. **完成判据**：目标项目均完成 Wiki-blind `cases/` 解码与 `wiki/` 去项目化提炼，零 `authority: human` 静默改动，`check` 退出码 `0`，离线阅读页已生成，并向用户呈现待审草稿清单、冲突议题、软警告（含 `missing_domain` / `catalog_bloat_hint`）与跳过的云占位文件。
+1. 先读 [参考手册](references/schema-and-extraction.md)。
+2. 运行 `scan`（增量补扫加 `--only-pending`），按项目资料密度自动分流精读；遇到未下载云文件（`cloud_only: true`）自动跳过并在最后汇总列出。
+3. **两步隔离提炼**：
+   - **先写案例底稿**：先不看现有 `wiki/`，仅据原始材料写 `cases/<slug>.md`（`type: case`），记录业务僵局、过程转折、关键取舍、单品牌细节和 `raw_sources`，避免被旧页面带偏。
+   - **再对照提炼方法页**：跑 `list`（按需辅以 `query`）查看现有 `wiki/`，按参考手册的六大原则与策略师写作风格新建或更新方法页：归入 5 类默认页型（`category` 一核心品类一页并填 `domain`），置顶避坑红线，`1案样本` 写清样本边界与失效条件，新草稿标 `authority: synthesized`、`status: draft`。若新案例与现有草稿冲突，直接结合反例提炼更高层的适用边界。
+   - **保护人类确认页**：遇到与现有 `authority: human` 页面冲突或补充新边界时，保持原页不动，在 `inbox/` 写一条冲突提案并在汇总时交由用户裁决。
+4. 更新 `index.md` 与 `log.md`，跑 `check` 清零硬错，再跑 `render` 生成离线阅读页。
+5. **完成判据**：目标项目均完成底稿与方法页提炼，未静默修改任何 `authority: human` 页面，`check` 退出码 `0`，离线阅读页已生成，并向用户汇报待审草稿、冲突项、治理提醒和跳过的云文件。
 
-### 分支 3：人机讨论与权威升格（Discuss & Lock）
+### 分支 3：讨论修改与锁定（Discuss & Lock）
 
-1. 先用 `list`（按需辅以 `query`）拉出相关活页及邻页（避免重复建页或邻页口径矛盾），与实践者围绕六大领词就方法边界、`domain` 作用域、反例张力、PPT 里未写明的隐性取舍或页面合并拆分展开直接讨论。
-2. 达成明确共识后，直接落盘更新纯净 Markdown：可改写正文与误用红线、补齐 `domain`、合并近义活页、向 `cases/` 补录单品牌/口述决策，或新建活页。
-3. 凡经实践者亲口确认、修正或口述沉淀的活页，升格为 `authority: human`、`status: active`，写入当日 `last_verified`，并按 [知识包契约与提炼指南](references/schema-and-extraction.md) 中对应页型的复审周期设置 `stale_after`。
-4. 同步更新 `index.md`、双向相对链接与 `log.md`，运行 `check` 验证零硬错。
-5. **完成判据**：实践者确认的立场完整落盘并受 `authority: human` 保护，作用域、鲜度字段、双索引与跨页链接一致，`check` 退出码 `0`。
+1. 先用 `list`（按需辅以 `query`）调出相关方法页及邻页，避免重复建页或前后矛盾，再与用户直接讨论方法边界、反例、PPT 里没写出来的取舍或页面拆并。
+2. 达成共识后直接修改 Markdown 文件；经用户亲口确认或口述沉淀的方法页，改为 `authority: human`、`status: active`，更新当日 `last_verified` 与对应周期的 `stale_after`。
+3. 同步更新 `index.md`、跨页链接与 `log.md`，跑通 `check`。
+4. **完成判据**：用户确认的立场已落盘并受 `authority: human` 保护，索引与链接一致，`check` 退出码 `0`。
 
-### 分支 4：收件箱吸收与鲜度共审（Evolve & Prune）
+### 分支 4：整理反思与清理过期页（Evolve & Prune）
 
-1. 加载 [知识包契约与提炼指南](references/schema-and-extraction.md)。
-2. **零打扰轻投递**：若用户只在实战中随手记录一条方法失灵、反例、新变体或新避坑点，直接写入 `inbox/YYYY-MM-DD-<topic>.md` 即可收工，留待后续集中吸收。
-3. **显式吸收、反例升维与鲜度治理**：运行 `check` 读取 `pending_inbox`、`human_review_due`（`stale_human_page`）、`stale_page`、`missing_domain`、`singleton_custom_types`、`isolated_graph_node`、`oversized_page` 与 `catalog_bloat_hint`：
-   - 对 `authority: synthesized` 草稿页，可直接吸收收件箱便签、用反例重写更高维边界、补齐 `domain`、补链或拆分超长页。
-   - **同族归并升维（Meta-Synthesis）**：若发现 4–5 篇同族 `recipe` 或 `method` 活页共享底层规律（或 `check` 触发 `catalog_bloat_hint` 体量提示），按参考手册提议合并升维为 1 篇更锋利的母页，并将旧页改标 `superseded` 迁入 `archive-index.md`，以融合而非堆页维持目录紧凑。
-   - **人类权威页过期/冲突共审**：对 `human_review_due` 列出的每篇过期 `authority: human` 活页，以及与收件箱/新案例存在冲突的 `authority: human` 活页，**严禁静默覆写或自动延后 `stale_after`**；按 [知识包契约与提炼指南](references/schema-and-extraction.md) 中的冲突处置与过期共审规程主动发起人机复审讨论，待实践者拍板后落盘。
-   - 与实践者一并确认 `singleton_custom_types`（归并同义词或保留为新涌现页型）；清理已吸收的 `inbox/*.md`，在 `log.md` 顶部追加本次变更。
-4. 运行 `check` 清零硬错误，按需运行 `render` 同步离线阅读页。
-5. **完成判据**：选定收件箱条目已吸收清理，每篇过期或冲突的人类权威页均经用户明确拍板落盘，退场页已完成双索引迁移，`check` 退出码 `0`。
+1. 先读 [参考手册](references/schema-and-extraction.md)。
+2. **随时记一笔**：实战中发现某条方法失灵、有反例或新坑，直接写一条短便签到 `inbox/YYYY-MM-DD-<topic>.md` 即可收工。
+3. **集中吸收与清理**：跑 `check` 查看收件箱积压、过期页、缺 `domain`、孤立页、超长页及页数偏多提示：
+   - 对 `authority: synthesized` 草稿页，可直接吸收便签、补边界、补链或拆分；同类页面长到 4–5 篇且共享底层规律时，提议合并成一篇总页，旧页标 `superseded` 并移入 `archive-index.md`。
+   - 对到期或有冲突的 `authority: human` 页面，按参考手册主动发起复审讨论，由用户拍板刷新、修改还是归档，不静默改写或延期。
+   - 清理已吸收的 `inbox/` 文件，在 `log.md` 顶部记录变更。
+4. 跑通 `check`，按需执行 `render`。
+5. **完成判据**：选定收件箱条目已吸收，每篇到期或冲突的人类确认页均经用户拍板处理，归档页已迁入 `archive-index.md`，`check` 退出码 `0`。
 
-### 分支 5：体检与离线阅读编译（Check & Render）
+### 分支 5：体检与导出阅读页（Check & Render）
 
-1. 运行 `check --text` 全面检查知识包；优先修复所有硬错误（断链、缺 `type`、孤儿页、`wiki/` 误放 `case`、双索引错位）直至退出码 `0`。
-2. 若报告存在 `human_review_due`、`missing_domain`、`catalog_bloat_hint`、`pending_inbox` 或 `singleton_custom_types`，向用户清晰汇报并询问是否切入分支 4 处理。
-3. 运行 `render` 生成零外链单文件离线阅读页并交付用户查阅；如需在页面上直接框选批注与返修，可按需调用 `planners-review-core` 零改动挂载。
-4. **完成判据**：`check` 退出码 `0`，离线阅读页已重编译至最新内容，关键软治理项（尤其过期人类权威页、缺域提示与体量融合建议）已透明同步。
+1. 运行 `check --text`，修清全部硬错误直至退出码 `0`。
+2. 将检出的过期人类确认页、缺 `domain`、收件箱积压或页数偏多提醒清晰报给用户，询问是否切入分支 4 处理。
+3. 运行 `render` 更新离线阅读页并交付查阅；如需在页面上直接批注返修，可用 `planners-review-core` 挂载。
+4. **完成判据**：`check` 退出码 `0`，离线阅读页已重编，关键治理提醒已同步给用户。

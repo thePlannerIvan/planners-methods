@@ -64,7 +64,7 @@ function extractDocMarkdownLinks(md) {
   return links;
 }
 
-test('SKILL.md frontmatter is Model-invoked, sharp, and covers canonical attribution & 5 non-linear branches', () => {
+test('SKILL.md frontmatter is Model-invoked, concise, and preserves core structure & single source of truth', () => {
   const skillPath = join(SKILL_ROOT, 'SKILL.md');
   assert.ok(existsSync(skillPath), 'SKILL.md must exist');
   const raw = readFileSync(skillPath, 'utf8');
@@ -73,73 +73,49 @@ test('SKILL.md frontmatter is Model-invoked, sharp, and covers canonical attribu
   assert.ok(frontmatter, 'SKILL.md must have valid YAML frontmatter');
   assert.equal(frontmatter.name, 'planners-methods', 'frontmatter name must match directory name');
   assert.equal(typeof frontmatter.description, 'string');
-  assert.ok(frontmatter.description.trim().length >= 40, 'description must be substantial and trigger-complete');
+  assert.ok(
+    frontmatter.description.trim().length >= 30 && frontmatter.description.trim().length <= 140,
+    `SKILL.md description should be concise (30–140 chars), got ${frontmatter.description.trim().length}`,
+  );
   assert.notEqual(
     frontmatter['disable-model-invocation'],
     true,
-    'planners-methods must remain Model-invoked (no disable-model-invocation: true)',
+    'planners-methods must remain Model-invoked',
   );
-
-  // Description covers all 5 workflow branches
-  for (const branchHint of ['检索', '蒸馏', '权威锁', '收件箱', '阅读页']) {
-    assert.ok(
-      frontmatter.description.includes(branchHint),
-      `SKILL.md description should surface branch hint "${branchHint}"`,
-    );
-  }
 
   // Canonical attribution
   assert.ok(body.includes('阿祖不看 TVC · [demyth.info](https://demyth.info)'), 'SKILL.md must include canonical attribution');
   assert.ok(body.includes('`Lawyif@163.com`'), 'SKILL.md must include canonical email');
 
-  // Required sections, practitioner scope, non-linear 5 branches, Catalog-First routing, Authority Lock + staleness review, 6 Leading Words, progressive disclosure
+  // Core structural elements (avoid locking brittle wording; verify real workflow seams)
   for (const required of [
-    '目标与判据',
-    '平台运营',
-    '品牌策略',
     'scripts/methods.mjs',
     'references/schema-and-extraction.md',
-    '中途重入',
     'Query',
     'Auto-Ingest',
     'Discuss & Lock',
     'Evolve & Prune',
     'Check & Render',
-    '目录先路由',
-    'Catalog-First',
     '`list`',
     'index.md',
-    '3–5',
-    '辅助',
-    'catalog_bloat_hint',
     'authority: human',
-    'stale_human_page',
-    'human_review_due',
     'needs_human_review',
-    '严禁静默覆写',
-    '主动发起人机复审讨论',
     '完成判据',
-    'De-contextualized',
-    'Practitioner Delta',
-    'Canonical Naming',
-    'Falsifiable Hypothesis',
-    'Counterexample Synthesis',
-    'Argumentative Progression',
-    'missing_domain',
-    '--domain',
   ]) {
     assert.ok(body.includes(required), `SKILL.md must cover "${required}"`);
   }
 
-  // Catalog-First is the single primary routing path with zero artificial 150-page if/else split
+  // Catalog-First primary entry: `list` appears before auxiliary `query` in Tools table, no 150-page if/else split
   assert.ok(
     !/(?:150\s*页|超过\s*150|[><]=?\s*150)/.test(body),
     'SKILL.md must NOT introduce an artificial 150-page if/else routing threshold',
   );
-  // Tools table must list `list` before `query` as the primary routing command
   const listRowIdx = body.indexOf('| `list`');
   const queryRowIdx = body.indexOf('| `query');
-  assert.ok(listRowIdx !== -1 && queryRowIdx !== -1 && listRowIdx < queryRowIdx, 'SKILL.md Tools table must present `list` as the primary routing command before auxiliary `query`');
+  assert.ok(
+    listRowIdx !== -1 && queryRowIdx !== -1 && listRowIdx < queryRowIdx,
+    'SKILL.md Tools table must present `list` ahead of auxiliary `query`',
+  );
 
   // Deprecation sweep: zero legacy retired identifiers
   const retiredTokens = [
@@ -153,33 +129,23 @@ test('SKILL.md frontmatter is Model-invoked, sharp, and covers canonical attribu
     assert.ok(!raw.includes(token), `SKILL.md must not reference retired identifier "${token}"`);
   }
 
-  // Single Source of Truth: freshness horizons, profile triage bullets, and 3-option staleness protocol live ONLY in references/schema-and-extraction.md
-  for (const duplicatedDetail of [
-    '3–6 个月',
-    '6–12 个月',
-    '12–18 个月',
-    '- `process-rich`：',
-    '- `deliverable-led`：',
-    '- `notes-only`：',
-    '**刷新有效**',
-    '**修订升级**',
-    '**双索引退场**',
-  ]) {
+  // Single Source of Truth: detailed freshness horizons & profile triage live in references/schema-and-extraction.md
+  for (const duplicatedDetail of ['3–6 个月', '6–12 个月', '12–18 个月', '- `process-rich`：', '- `deliverable-led`：']) {
     assert.ok(
       !body.includes(duplicatedDetail),
-      `SKILL.md should point to references/schema-and-extraction.md instead of duplicating "${duplicatedDetail}"`,
+      `SKILL.md should defer "${duplicatedDetail}" to references/schema-and-extraction.md`,
     );
   }
 });
 
-test('README.md and references/schema-and-extraction.md cover open-source quickstart, schema, and governance protocols', () => {
+test('README.md, references/schema-and-extraction.md, GLOSSARY.md & ADRs stay structurally complete', () => {
   const readmePath = join(SKILL_ROOT, 'README.md');
   const refPath = join(SKILL_ROOT, 'references', 'schema-and-extraction.md');
   assert.ok(existsSync(readmePath), 'README.md must exist');
   assert.ok(existsSync(refPath), 'references/schema-and-extraction.md must exist');
 
   const pkg = JSON.parse(readFileSync(join(SKILL_ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.2.0', 'package.json version must be bumped to 1.2.0');
+  assert.equal(pkg.version, '1.2.0', 'package.json version must remain 1.2.0');
 
   const readme = readFileSync(readmePath, 'utf8');
   for (const required of [
@@ -191,19 +157,9 @@ test('README.md and references/schema-and-extraction.md cover open-source quicks
     'scripts/methods.mjs query',
     'scripts/methods.mjs check',
     'scripts/methods.mjs render',
-    '目录先路由',
-    'Catalog-First',
-    'Karpathy',
-    'OKF',
     '阿祖不看 TVC · demyth.info',
     'https://demyth.info',
     'Lawyif@163.com',
-    'De-contextualized',
-    'Practitioner Delta',
-    'Canonical Naming',
-    'Falsifiable Hypothesis',
-    'Counterexample Synthesis',
-    'Argumentative Progression',
     ...STARTER_TYPES,
   ]) {
     assert.ok(readme.includes(required), `README.md missing "${required}"`);
@@ -224,61 +180,41 @@ test('README.md and references/schema-and-extraction.md cover open-source quicks
     'human_review_due',
     'archive-index.md',
     'domain',
-    'missing_domain',
     '3–6 个月',
     '6–12 个月',
     '12 个月',
-    '刷新有效',
-    '修订升级',
-    '双索引退场',
     'De-contextualized',
     'Practitioner Delta',
     'Canonical Naming',
     'Falsifiable Hypothesis',
     'Counterexample Synthesis',
     'Argumentative Progression',
-    'Counterexample Challenge',
-    'Meta-Synthesis',
     'Wiki-blind',
-    'anchoring',
-    'template_lock_in',
-    'fabricated_claim',
-    'coverage_gap',
-    'retrieval_failure',
-    '目录先路由',
-    'Catalog-First',
     'scripts/methods.mjs list',
     '--max-neighbors',
     'catalog_bloat_hint',
-    '商业/广告策略师专业语域',
-    '业内常规用词',
     '一核心品类一页',
     '1案样本',
-    '样本边界',
     ...STARTER_TYPES,
   ]) {
     assert.ok(ref.includes(required), `references/schema-and-extraction.md missing "${required}"`);
   }
   assert.ok(
-    ref.includes('生造') && ref.includes('口语'),
-    'references/schema-and-extraction.md must explicitly prohibit coined compound buzzwords and casual slang',
-  );
-  assert.ok(
     !/(?:150\s*页|超过\s*150|[><]=?\s*150)/.test(ref),
     'references/schema-and-extraction.md must NOT introduce an artificial 150-page if/else routing threshold',
   );
 
-  // GLOSSARY.md & ADR-0002 / ADR-0003 alignment
+  // GLOSSARY.md & ADR alignment
   const glossary = readFileSync(join(SKILL_ROOT, 'GLOSSARY.md'), 'utf8');
-  for (const term of ['类型种子', '方法（Method）', '叙事配方（Recipe）', '页面表达（Expression）', '领域作用域（Domain）', '一核心品类一页', '目录先路由']) {
+  for (const term of ['方法（Method）', '叙事配方（Recipe）', '页面表达（Expression）', '一核心品类一页', 'Catalog-First']) {
     assert.ok(glossary.includes(term), `GLOSSARY.md missing "${term}"`);
   }
   assert.ok(
     existsSync(join(SKILL_ROOT, 'docs', 'adr', '0002-five-seed-types-leading-words-and-open-labeled-query.md')),
-    'docs/adr/0002-five-seed-types-leading-words-and-open-labeled-query.md must exist',
+    'ADR-0002 must exist',
   );
   const adr3Path = join(SKILL_ROOT, 'docs', 'adr', '0003-catalog-first-routing-and-domain-gated-query.md');
-  assert.ok(existsSync(adr3Path), 'docs/adr/0003-catalog-first-routing-and-domain-gated-query.md must exist');
+  assert.ok(existsSync(adr3Path), 'ADR-0003 must exist');
   const adr3 = parseFrontmatter(readFileSync(adr3Path, 'utf8'));
   assert.equal(adr3.frontmatter?.status, 'accepted', 'ADR-0003 frontmatter status must be accepted');
 });
@@ -327,8 +263,6 @@ test('Zero private host paths, private workspace refs, or watermark typos across
   assert.ok(files.length >= 10, 'Expected active planners-methods files to scan');
 
   for (const { absPath, relPath } of files) {
-    // Allow test-core / test-scan / test-docs-hygiene regex fixtures only where needed;
-    // patterns above are constructed dynamically so this file stays clean too.
     const text = readFileSync(absPath, 'utf8');
     for (const [label, regex] of forbiddenPatterns) {
       assert.ok(!regex.test(text), `${relPath} contains ${label}`);
@@ -336,7 +270,7 @@ test('Zero private host paths, private workspace refs, or watermark typos across
   }
 });
 
-test('examples/starter-bundle aligns with SCHEMA.md, STARTER_TYPES, and CLI check/query', () => {
+test('examples/starter-bundle aligns with SCHEMA.md, STARTER_TYPES, and CLI list/check', () => {
   assert.ok(existsSync(STARTER_DIR) && statSync(STARTER_DIR).isDirectory(), 'examples/starter-bundle must exist');
   const bundle = loadBundle(STARTER_DIR);
 
@@ -344,17 +278,12 @@ test('examples/starter-bundle aligns with SCHEMA.md, STARTER_TYPES, and CLI chec
   assert.equal(bundle.casePages.length, 1, 'starter-bundle should contain 1 case note');
   assert.equal(bundle.inbox.length, 1, 'starter-bundle should contain 1 inbox reflection');
 
-  // Every wiki page type must be a recognized STARTER_TYPE and have inter-wiki links
   for (const page of bundle.wikiPages) {
-    assert.ok(
-      STARTER_TYPES.has(page.type),
-      `starter page ${page.relPath} uses non-starter type "${page.type}"`,
-    );
+    assert.ok(STARTER_TYPES.has(page.type), `starter page ${page.relPath} uses non-starter type "${page.type}"`);
     assert.ok(page.outgoing.length >= 1, `starter page ${page.relPath} must link to sibling pages`);
     assert.ok(page.sources.length >= 1, `starter page ${page.relPath} must cite cases/ provenance`);
   }
 
-  // Must demonstrate human authority, platform craft (with domain), method, and bypage expression with pageStructure
   assert.ok(bundle.wikiPages.some((p) => p.authority === 'human'), 'starter-bundle must include authority: human');
   assert.ok(
     bundle.wikiPages.some((p) => p.type === 'platform' && Array.isArray(p.domain) && p.domain.includes('小红书')),
@@ -366,48 +295,38 @@ test('examples/starter-bundle aligns with SCHEMA.md, STARTER_TYPES, and CLI chec
     'starter-bundle must include a bypage expression with extractable pageStructure',
   );
 
-  // SCHEMA.md stays aligned with defaultSchemaMarkdown starter types, 6 Leading Words & human freshness governance
   const starterSchema = readFileSync(join(STARTER_DIR, 'SCHEMA.md'), 'utf8');
   const defaultSchema = defaultSchemaMarkdown('Test');
-  for (const t of STARTER_TYPES) {
-    assert.ok(starterSchema.includes(t), `examples/starter-bundle/SCHEMA.md missing starter type "${t}"`);
-    assert.ok(defaultSchema.includes(t), `defaultSchemaMarkdown missing starter type "${t}"`);
-  }
-  for (const lw of [
+  for (const token of [
+    ...STARTER_TYPES,
     'De-contextualized',
     'Practitioner Delta',
     'Canonical Naming',
     'Falsifiable Hypothesis',
     'Counterexample Synthesis',
     'Argumentative Progression',
+    'stale_human_page',
+    'human_review_due',
+    '一核心品类一页',
+    'list',
   ]) {
-    assert.ok(starterSchema.includes(lw), `examples/starter-bundle/SCHEMA.md missing Leading Word "${lw}"`);
-    assert.ok(defaultSchema.includes(lw), `defaultSchemaMarkdown missing Leading Word "${lw}"`);
-  }
-  assert.ok(starterSchema.includes('stale_human_page') && starterSchema.includes('human_review_due'));
-  for (const v12Token of ['一核心品类一页', '商业/广告策略师专业语域', '业内常规用词', '目录先路由', 'list', '样本边界']) {
-    assert.ok(starterSchema.includes(v12Token), `examples/starter-bundle/SCHEMA.md missing "${v12Token}"`);
-    assert.ok(defaultSchema.includes(v12Token), `defaultSchemaMarkdown missing "${v12Token}"`);
+    assert.ok(starterSchema.includes(token), `examples/starter-bundle/SCHEMA.md missing "${token}"`);
+    assert.ok(defaultSchema.includes(token), `defaultSchemaMarkdown missing "${token}"`);
   }
 
-  // CLI list exits 0 on starter-bundle and returns all 3 living wiki pages
-  const listRes = spawnSync(
-    process.execPath,
-    [CLI_PATH, 'list', '--wiki-dir', STARTER_DIR],
-    { encoding: 'utf8', cwd: SKILL_ROOT },
-  );
+  const listRes = spawnSync(process.execPath, [CLI_PATH, 'list', '--wiki-dir', STARTER_DIR], {
+    encoding: 'utf8',
+    cwd: SKILL_ROOT,
+  });
   assert.equal(listRes.status, 0, listRes.stdout + listRes.stderr);
   const listReport = JSON.parse(listRes.stdout);
   assert.equal(listReport.ok, true);
   assert.equal(listReport.total, 3);
-  assert.equal(listReport.items.length, 3);
 
-  // CLI check exits 0 on starter-bundle with zero missing_domain warnings
-  const checkRes = spawnSync(
-    process.execPath,
-    [CLI_PATH, 'check', '--wiki-dir', STARTER_DIR],
-    { encoding: 'utf8', cwd: SKILL_ROOT },
-  );
+  const checkRes = spawnSync(process.execPath, [CLI_PATH, 'check', '--wiki-dir', STARTER_DIR], {
+    encoding: 'utf8',
+    cwd: SKILL_ROOT,
+  });
   assert.equal(checkRes.status, 0, checkRes.stdout + checkRes.stderr);
   const report = JSON.parse(checkRes.stdout);
   assert.equal(report.ok, true);

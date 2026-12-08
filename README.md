@@ -4,29 +4,29 @@
 [![Node](https://img.shields.io/badge/node-%3E%3D20-339933)](https://nodejs.org)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-2F6F4F)](package.json)
 
-**给个人与策略团队打造一座“随实战越用越锋利”的私有工作方法图谱：把散落在历史方案、调研纪要与一线踩坑里的隐性经验，蒸馏成纯净 Markdown 知识包与离线阅读页，写提案时自动召回、遇反例时持续升维，且你的私有方法永远与开源引擎彻底隔离。**
+**把你过去做过的方案、调研纪要和一线踩坑经验，整理成一座随实战越用越顺手的个人 Markdown 方法库——写新方案前一眼挑出对口的方法和避坑红线，遇到新反例随时修正，你的私有经验与开源工具彻底分离。**
 
 > 作者：阿祖不看 TVC（小红书同名）· [demyth.info](https://demyth.info) · [Lawyif@163.com](mailto:Lawyif@163.com)
 
 ---
 
-## 一句话看懂：它帮你做什么
+## 一句话看懂：它解决什么问题
 
-长期做商业策略、营销提案、产品或专业咨询，最值钱的经验往往不在公开教科书里，而在几十份真实项目文档与一线体感里——**怎么解 Brief、怎么拆解业务僵局、平台种草与搜索承接怎么打通、品类价格带博弈有哪些坑、汇报页序怎么排才说服决策层**。直接堆进提示词越写越乱，存成普通笔记又很少真正翻出来用。
+做商业策略、营销提案或专业咨询，真正拉开差距的经验很少在教科书里，全散落在几十份历史方案和复盘纪要里——怎么解 Brief、平台投放有哪些坑、不同品类怎么破局、复杂商业页面怎么排。全塞进系统提示词只会越写越乱，存成普通笔记又很少真正翻出来用。
 
-**Planners Methods** 基于 **Karpathy LLM Wiki 演进流 + Google OKF 最小知识包协议**，把你的隐性方法沉淀成一套活的知识图谱，同时严格实现**开源方法引擎与私有知识包彻底解耦**——本仓库只分发开源引擎、零依赖 CLI、离线阅读编译器与脱敏教学示例，你自己的真实案例与实战方法独立保存在本地任意目录，绝不泄露进 Skill 仓库：
+**Planners Methods** 参考 **Karpathy LLM Wiki 思路 + Google OKF 极简格式约定**，把这些隐性经验变成一套会生长的本地 Markdown 方法库。本仓库只包含零依赖工具、协议与脱敏示例；你自己的真实案例和方法独立存在本地任意目录，绝不混入开源仓库：
 
 ```text
 历史项目目录（Brief / 调研纪要 / 过程稿 / 终版 PPT & PDF）
-  → 1. scan / extract 降噪提取：屏蔽媒体缓存与未下载云占位符，Wiki-blind 独立解码单项目底稿（cases/）
-  → 2. 5 颗种子活图谱（wiki/）：去项目化蒸馏为 method / recipe / expression / platform / category 互链活页
-  → 3. 人机共创与权威锁（authority: human）：亲验判断受锁保护严禁静默覆写，超期或遇实战反例主动共审升维
-  → 4. 离线浏览页（wiki-viewer.html）& 目录先路由调用：零外链单文件全景查阅，写方案时供 proposal / bypage 优先通览目录挑页直读
+  → 1. scan / extract 扫描抽取：自动屏蔽媒体缓存与未下载云文件，先写出单项目底稿（cases/）
+  → 2. 整理成 5 类方法页（wiki/）：去项目化提炼为 method / recipe / expression / platform / category，用相对链接互连
+  → 3. 人工确认与定期复审（authority: human）：你认可的判断不会被自动覆盖，到期或遇新反例会提醒你一起更新
+  → 4. 离线阅读页（wiki-viewer.html）& 先看目录选页：单文件全景浏览，写提案时先扫目录挑 3–5 篇直读全文
 ```
 
-- **引擎与私有知识包彻底解耦**：知识包是 100% 纯净无私有锚点的标准 Markdown（随时用 Obsidian / Typora / `planners-note` 直接打开修改），通过 `--wiki-dir` → `PLANNERS_METHODS_DIR` → `~/.config/planners-methods/config.json` 三层优先级自动发现挂载。
-- **两层硬分离 + 目录先路由（Catalog-First）**：单项目与单品牌专属经验严格封存在 `cases/`，`wiki/` 止步于 `category`（恪守一核心品类一页）与 `platform`；不造主观数字 `confidence`，直接以 `sources` 真实案例数呈现 `1案样本` / `N案验证`。消费时优先通过 `list`（或 `index.md`）一眼挑出 3–5 篇活页直读全文，彻底规避全文分词误导，并保留带领域/标签准入与 Top 5 邻居收敛的 `query` 作辅助查词。
-- **人类权威锁 + 过期鲜度共审**：模型自动蒸馏的初稿标为 `authority: synthesized` 可持续合并改写；经你亲验确认的活页升格为 `authority: human`，严禁任何自动流程静默覆写。同时承认平台与市场会变，到期或遭遇新反例时由门禁主动列队提醒人机拍板：刷新有效、修订升级或双索引退场。
+- **工具与私有内容彻底分离**：你的方法库是 100% 标准 Markdown，随时可以用 Obsidian、Typora 或 `planners-note` 直接打开改字；通过 `--wiki-dir` → 环境变量 `PLANNERS_METHODS_DIR` → `~/.config/planners-methods/config.json` 自动挂载。
+- **案例与方法分开，先看目录再读全文**：单品牌细节留在 `cases/`，方法页止步于品类（一核心品类一页）和平台，并用真实案例条数标明 `1案样本` / `N案验证`。日常使用先用 `list`（或直接看 `index.md`）按标签挑 3–5 篇读全文，需要精确搜词或追关联页时再补跑 `query`。
+- **保护人工判断，也接受经验会过期**：模型初稿标 `authority: synthesized` 可自由迭代；你确认过的页面标 `authority: human`，自动流程不会静默改写。平台和市场会变，到期或遇到反例时 `check` 会提醒你拍板：继续有效、顺手改掉，还是归档移入 `archive-index.md`。
 
 ---
 
@@ -34,12 +34,12 @@
 
 | 你的当下需求 | 用哪个 Skill | 分工 |
 | --- | --- | --- |
-| 想把历史项目与实战复盘沉淀成私有工作方法图谱，在日常讨论或写方案时按需查方法、查红线、持续演进 | **本 Skill (`planners-methods`)** | 专注跨项目可迁移的方法引擎、历史项目蒸馏、权威锁共审与离线图谱阅读 |
-| 拿着当次项目的 Brief 和调研材料，要先讨论策略方向、排出可编辑的提案主线 | [`planners-proposal`](https://github.com/thePlannerIvan/planners-proposal) | 负责单次提案的策略共创与 Storyline 主线（已安装本 Skill 时可自动可选召回你的策略方法与红线） |
-| 已有确认的主线或原始资料，要展开成适合做 PPT 的完整逐页文案与配图 | [`planners-bypage`](https://github.com/thePlannerIvan/planners-bypage) | 负责逐页上屏文案展开与排版交接（已安装本 Skill 时可自动可选召回你的页面表达语法） |
-| 想在浏览器里用所见即所得编辑器打开任意 `.md` 改字、划词批注或逐条点选红绿修订 | [`planners-note`](https://github.com/thePlannerIvan/planners-note) | 专注纯净 `.md` 实时协同编辑；也可直接用来审改你的知识包活页 |
-| 要为当次提案建立来源台账、或以独立上下文回源核查成稿数字与口径 | [`planners-fact-check`](https://github.com/thePlannerIvan/planners-fact-check) | 负责单次项目的一手事实核查与交付硬门禁（**红线分工**：本 Skill 的方法页只启发思路，绝不替代事实核查） |
-| 要对社媒笔记/评论/访谈做定性编码分析，或对结构化表格做定量统计与离线报告 | [`planners-quali-box`](https://github.com/thePlannerIvan/planners-quali-box) / [`planners-quanti-box`](https://github.com/thePlannerIvan/planners-quanti-box) | 负责单次项目的原始一手研究分析；项目复盘后，可将其中可迁移的分析手法回流沉淀进本 Skill |
+| 把历史项目与复盘沉淀成个人方法库，写方案前查方法、避坑并持续迭代 | **本 Skill (`planners-methods`)** | 负责跨项目可复用的方法整理、目录检索、人工复审与离线阅读页 |
+| 拿着当前项目的 Brief 和资料，讨论策略方向、排出提案主线 | [`planners-proposal`](https://github.com/thePlannerIvan/planners-proposal) | 负责单次提案共创与 Storyline 主线（安装本 Skill 后会自动提醒先查方法目录） |
+| 已有确认的主线或资料，要展开成适合做 PPT 的逐页文案与配图 | [`planners-bypage`](https://github.com/thePlannerIvan/planners-bypage) | 负责逐页上屏文案展开与交接（安装本 Skill 后会自动提醒先查页面表达目录） |
+| 在浏览器里像文档软件一样打开 `.md` 改字、划词批注或逐条点选修订 | [`planners-note`](https://github.com/thePlannerIvan/planners-note) | 专注 Markdown 实时协同编辑，也可直接用来审改你的方法页 |
+| 为当前提案建立来源台账、或以独立上下文回源核查数字与口径 | [`planners-fact-check`](https://github.com/thePlannerIvan/planners-fact-check) | 负责单次项目的一手事实核查（**边界**：方法页只启发思路，不替代事实核查） |
+| 对社媒笔记/访谈做定性编码，或对表格做定量分析与离线报告 | [`planners-quali-box`](https://github.com/thePlannerIvan/planners-quali-box) / [`planners-quanti-box`](https://github.com/thePlannerIvan/planners-quanti-box) | 负责单次项目的一手研究；复盘后可把可复用手法回流进本 Skill |
 
 ---
 
@@ -47,13 +47,13 @@
 
 ### 通用 Agent 平台（Claude Code / Codex / Antigravity / Cursor，Node.js >= 20，零 npm 依赖）
 
-**安装提示词（直接发给你的 Agent）**：
+**直接发给你的 Agent 安装**：
 
 ```text
 请帮我安装 planners-methods Skill：使用 npx skills add https://github.com/thePlannerIvan/planners-methods --skill planners-methods -y 安装，装完后帮我运行一次 node scripts/methods.mjs --help 确认环境就绪。
 ```
 
-或自己手动在终端运行一条命令（零第三方 npm 依赖，开箱即用）：
+或在终端手动执行：
 
 ```bash
 npx skills add https://github.com/thePlannerIvan/planners-methods --skill planners-methods -y
@@ -61,161 +61,141 @@ npx skills add https://github.com/thePlannerIvan/planners-methods --skill planne
 
 ### 四步跑通你的第一个私有方法库
 
-1. **初始化并绑定你的私有知识包**：为自己选定一个独立本地目录（例如 `~/my-methods-wiki`），运行初始化命令建好 `cases/` + `wiki/` + `inbox/` + 双索引骨架并绑定为当前活动库，可顺带登记历史项目根目录。
-2. **把历史方案目录交给 AI 扫描提炼**：让 AI 先做云盘安全降噪盘点（自动屏蔽音视频与缓存，跳过未下载云占位符），按 `process-rich` / `deliverable-led` / `notes-only` 分流精读，先独立解码 `cases/` 再去项目化蒸馏初版 5 种子活图谱。
-3. **打开离线 `wiki-viewer.html` 浏览并升格人类权威锁**：一键编译零外链单文件阅读页在浏览器全景审阅、搜索与看双向图谱，和 AI 讨论修正边界后，把经你认可的活页升格为受保护的 `authority: human`。
-4. **写方案时目录先路由调用，会后用 `inbox/` 持续沉淀**：日常破题或使用 `planners-proposal` / `planners-bypage` 时优先拉取目录卡片挑选 3–5 篇相关方法与误用红线直读；实战中发现新变体或反例，随手投入 `inbox/`，定期集中吸收与复审过期页。
+1. **初始化并绑定目录**：选一个本地目录（如 `~/my-methods-wiki`），初始化建好骨架并绑定为当前方法库，顺带登记历史项目根目录。
+2. **让 AI 扫描历史项目**：先过滤掉音视频、缓存和未下载云文件，按资料密度分流精读，先写出单项目底稿 `cases/`，再提炼出 5 类初版方法页。
+3. **打开离线阅读页审阅并锁定**：生成零外链的 `wiki-viewer.html` 在浏览器里全景翻看和搜图谱，和 AI 讨论修掉不认同的地方，把你认可的判断锁成 `authority: human`。
+4. **写新方案前看目录，做完项目随手记反思**：写提案或逐页稿前先扫一眼 `list` 挑 3–5 篇读全文；实战中遇到反例或新坑随手丢进 `inbox/`，有空再集中吸收与复审过期页。
 
 ### 装完怎么对 AI 开口？（直接复制）
 
-**① 初始化与从历史项目建库**：
+**① 初始化并从历史项目建库**：
 
 ```text
-使用 $planners-methods 在 ~/my-methods-wiki 初始化并绑定我的个人工作方法知识包，先盘点我指定的历史项目目录，全自动提炼出初版案例底稿与去项目化活方法页，跑通 check 校验并编译离线阅读页给我审阅。
+用 $planners-methods 在 ~/my-methods-wiki 初始化并绑定我的个人工作方法库，扫描我指定的历史项目目录，提炼初版案例底稿和去项目化方法页，跑通 check 校验后生成离线阅读页给我看。
 ```
 
-**② 写方案时按需查方法与误用红线**：
+**② 写方案前查方法与避坑点**：
 
 ```text
-用 $planners-methods 帮我查一下关于「品类升级诊断」和「小红书种草承接」的活方法页、适用作用域与误用红线，再结合我现在这份 Brief 给我三条破题思路。
+用 $planners-methods 看一下方法库目录，帮我挑出和「品类升级诊断」「小红书种草承接」最相关的几篇读一下，结合这份 Brief 给我三条破题思路和避坑提醒。
 ```
 
-**③ 挑战旧认知、升格权威锁与会后沉淀**：
+**③ 挑战旧经验、锁定判断与记录新坑**：
 
 ```text
-刚复盘完一个新项目，发现之前那篇关于渠道与内容协同的判断遇到了反例：请用 $planners-methods 调出相关活页和我讨论升维边界，确认后升格为 authority: human 权威锁，顺便把这次实战的新踩坑记录进 inbox/。
+刚复盘完一个项目，发现之前那篇关于渠道和内容配合的判断遇到了反例：用 $planners-methods 调出相关页面和我讨论修改边界，定下来后锁成 authority: human，顺便把这次的新踩坑记进 inbox/。
 ```
 
 ---
 
 <details>
-<summary>开发者说明：5 核心种子、六大领词、OKF 契约、CLI 速查、目录结构与测试（普通用户可忽略）</summary>
+<summary>开发者说明：5 类默认页型、六大质量原则、Frontmatter、CLI 速查与目录结构</summary>
 
-### 5 核心种子页型（Seed Types）与宽容涌现
+### 5 类默认页型与建议复审周期
 
-`wiki/` 不预设硬编码子目录，使破题思路、误用红线与页面表达能够按主题自然共置并通过相对链接织图；解析器支持在 5 种子之外按需涌现 lowercase kebab-case 新页型，`check` 仅对单次出现的自定义页型发软提示：
+`wiki/` 保持扁平目录，按相对链接互连；5 类之外允许按需新增小写 kebab-case 类型：
 
-| `type` | 定位与职责 | `domain` 与建议鲜度周期（`stale_after`） |
+| `type` | 放什么 | `domain` 与建议 `stale_after` |
 | --- | --- | --- |
-| `method` | 可跨项目灵活调用的单点分析框架或策略工具 | 通常留空（通用）；12 个月 |
-| `recipe` | 提案或汇报的叙事推进节奏与多方法串联编排 | 通常留空（通用）；12 个月 |
-| `expression` | 单页或局部多页的商业呈现语法（常配 `applies_to: [bypage]`） | 通常留空（通用）；12 个月 |
-| `platform` | 高时效平台生态、流量机制与一线运营实操体感 | 推荐填 `domain`（如 `[小红书]`、`[抖音]`）；3–6 个月 |
-| `category` | 品类/行业消费决策结构、价格带博弈与渠道认知（单品牌专属留在 `cases/`） | 推荐填 `domain`（如 `[运动户外]`）；6–12 个月 |
+| `method` | 跨项目复用的单点分析框架或策略工具 | 通常留空；12 个月 |
+| `recipe` | 提案或汇报的整体叙事推进节奏 | 通常留空；12 个月 |
+| `expression` | 单页或局部多页的商业呈现规律（常配 `applies_to: [bypage]`） | 通常留空；12 个月 |
+| `platform` | 平台生态机制与一线投放实操体感 | 推荐填 `domain`（如 `[小红书]`）；3–6 个月 |
+| `category` | 单个核心品类的消费决策与渠道规律（单品牌留在 `cases/`） | 推荐填 `domain`（如 `[运动户外]`）；6–12 个月 |
 
-### 六大演进领词（6 Leading Words）与 Wiki-blind 蒸馏
+### 六大质量原则（6 Leading Words）
 
-每一次解码、蒸馏、反例挑战与同族归并（Meta-Synthesis）由六组正面领词约束（完整规程见 [references/schema-and-extraction.md](references/schema-and-extraction.md)，统一词表见 [GLOSSARY.md](GLOSSARY.md)）：
+完整规则见 [references/schema-and-extraction.md](references/schema-and-extraction.md)，术语定义见 [GLOSSARY.md](GLOSSARY.md)：
 
-1. **`De-contextualized`（去语境化）**：单项目客户专名与单品牌经验封存在 `cases/`，`wiki/` 只留跨项目可迁移机制且止步于 `category` / `platform`。
-2. **`Practitioner Delta`（一线增量）**：只沉淀失效边界、反直觉取舍与一线暗礁，滤除教科书式泛泛定义。
-3. **`Canonical Naming`（规范命名）**：单页聚焦单一主题，使用实践者高频术语并用 `aliases` 收录别名。
-4. **`Falsifiable Hypothesis`（可证伪假设）**：写明适用前提与置顶误用红线，以真实 `sources` 条数诚实暴露 `1案样本` / `N案验证`。
-5. **`Counterexample Synthesis`（反例驱动升维）**：遇冲突不另开平行页也不粗暴覆盖，而是追问边界升维；4–5 篇同族活页提炼共享母页并双索引退场旧页。
-6. **`Argumentative Progression`（论证推进）**：`recipe` 与 `expression` 写清认知推进的逻辑转折与视觉承接，而非静态目录清单。
+1. **`De-contextualized`**：客户专名和单品牌细节留在 `cases/`，`wiki/` 只留可迁移机制并止步于品类和平台。
+2. **`Practitioner Delta`**：只沉淀失效边界、反直觉取舍和一线暗礁，滤掉教科书套话。
+3. **`Canonical Naming`**：一页聚焦一个清晰主题，用实践者常喊的概念名作标题并配 `aliases`。
+4. **`Falsifiable Hypothesis`**：写清适用前提与避坑红线，用 `sources` 真实条数呈现 `1案样本` / `N案验证`。
+5. **`Counterexample Synthesis`**：遇冲突用反例推导更高层边界；同类页攒到 4–5 篇且规律相通时合并成总页，旧页移入 `archive-index.md`。
+6. **`Argumentative Progression`**：`recipe` 和 `expression` 讲清每一步的逻辑推进与页面承接，不列静态目录清单。
 
-### OKF 最小 Frontmatter 契约
+### 极简 Frontmatter 格式
 
 ```yaml
-# wiki/<slug>.md 活方法页
+# wiki/<slug>.md
 ---
-type: method                    # 必填（严禁为 case）；5 核心种子：method | recipe | expression | platform | category
-domain: []                      # 可选；platform / category 推荐必填，通用页留空
-title: 页面标题                  # 推荐（缺省回退 H1）
+type: method                    # 必填（不可为 case）：method | recipe | expression | platform | category
+domain: []                      # platform / category 推荐填写，通用页留空
+title: 页面标题                  # 推荐（缺省取 H1）
 status: active                  # active | draft | superseded | archived
-authority: human                # human（权威锁） | synthesized（模型编译草稿）
-applies_to: [proposal, bypage]  # 可选：下游精准过滤标签
-tags: [品类升级, 定位诊断]         # 可选：自由检索词
-sources:                        # 推荐：支撑本页的 cases/*.md 相对路径（条数即样本底数）
+authority: human                # human（人工确认保护） | synthesized（模型草稿）
+applies_to: [proposal, bypage]  # 可选：下游按场景预筛
+tags: [品类升级, 定位诊断]         # 可选：检索标签
+sources:                        # 推荐：对应 cases/*.md 路径
   - cases/sample-case.md
-last_verified: 2026-12-01       # 可选：最近经人确认日期
-stale_after: 2027-06-01         # 可选：鲜度复审到期日
+last_verified: 2026-12-01       # 可选
+stale_after: 2027-06-01         # 可选
 ---
 ```
 
-> 发现链优先级：`--wiki-dir <dir>` → 环境变量 `PLANNERS_METHODS_DIR` → `~/.config/planners-methods/config.json`。核心架构裁决见 `docs/adr/`。
+> 配置查找顺序：`--wiki-dir <dir>` → `PLANNERS_METHODS_DIR` → `~/.config/planners-methods/config.json`。架构决策见 `docs/adr/`。
 
-### 统一单入口 CLI 速查（`scripts/methods.mjs`）
+### 单入口 CLI 速查（`scripts/methods.mjs`）
 
-stdout 默认输出结构化 JSON（加 `--text` 输出人类可读文本），stderr 输出诊断；退出码：`0` 成功、`1` 门禁存在硬错、`2` 参数或运行异常。
+stdout 默认输出 JSON（加 `--text` 输出文本），stderr 输出诊断；退出码：`0` 成功、`1` 校验有硬错、`2` 参数或运行异常。
 
 ```bash
-# 1. 初始化并绑定独立知识包（可同时登记历史项目源根目录）
+# 1. 初始化与挂载
 node scripts/methods.mjs init ~/my-methods-wiki --name "My Working Methods" --use --source-root ~/projects
-
-# 切换活动知识包 / 查看三层发现链解析状态
 node scripts/methods.mjs use ~/my-methods-wiki
 node scripts/methods.mjs config --text
 
-# 2. 多源根云盘安全降噪盘点 & 轻量正文抽取（.md/.txt/.html/.pptx/.docx/.pdf）
+# 2. 扫描历史项目与抽取正文（.md/.txt/.html/.pptx/.docx/.pdf）
 node scripts/methods.mjs scan --only-pending --text
 node scripts/methods.mjs extract path/to/deck.pptx --text
 
-# 3. 目录先路由主入口（Catalog-First，可加 --type / --domain / --applies-to / --optional）
+# 3. 先看目录选页（主入口，支持 --type / --domain / --applies-to / --optional）
 node scripts/methods.mjs list --wiki-dir examples/starter-bundle --text
 node scripts/methods.mjs list --applies-to bypage --optional --text
 
-# 4. 辅助定向查词与多跳追溯（场域页启用标题/别名/领域/标签准入，默认返回前 5 条 1 跳邻居）
+# 4. 辅助查词与多跳追溯（平台/品类页需命中元数据才上榜，默认展开前 5 条邻页）
 node scripts/methods.mjs query "品类升级" --wiki-dir examples/starter-bundle --text
 node scripts/methods.mjs query "种草" --domain 小红书 --wiki-dir examples/starter-bundle --text
 
-# 5. 运行统一确定性门禁体检（硬错退 1；软治理含过期人类权威页 human_review_due 与体量软提示 catalog_bloat_hint）
+# 5. 统一校验与生成离线阅读页
 node scripts/methods.mjs check --text
-
-# 6. 编译零网络外链、自适应暗色主题的单文件离线阅读页（默认输出 <wiki-dir>/wiki-viewer.html）
 node scripts/methods.mjs render --text
 
-# 查看完整帮助与子命令选项
+# 查看完整帮助
 node scripts/methods.mjs --help
 node scripts/methods.mjs <command> --help
 ```
 
-### 仓库目录结构
+### 目录结构与测试
 
 ```text
 planners-methods/
-├── SKILL.md                             # Agent 入口契约、单入口工具表与五分支非线性剧本
-├── GLOSSARY.md                          # 领域统一词表（方法引擎 / 知识包 / 类型种子 / 权威锁等）
-├── package.json                         # Node >= 20，零 npm 第三方依赖
-├── references/
-│   └── schema-and-extraction.md         # OKF+Karpathy 契约、5 种子页型、六大领词、分流启发式与共审规程
-├── scripts/
-│   ├── methods.mjs                      # 统一单入口 CLI（init/use/config/scan/extract/list/query/check/render）
-│   └── lib/                             # bundle / config / check / list / query / scan / render 零依赖实现
-├── assets/
-│   ├── workbench-tokens.css             # 统一工作台视觉令牌（支持双宿主暗色主题）
-│   ├── viewer.css                       # 离线阅读页样式
-│   └── viewer.js                        # 离线阅读页交互脚本（搜索、筛选、作用域/样本标识与双向图谱）
-├── examples/
-│   └── starter-bundle/                  # 完全脱敏教学知识包（1 案例 + 3 互链活页 + 1 收件便签）
-├── evals/                               # 全黑盒回归与文档卫生测试套件（run-all.mjs）
+├── SKILL.md                             # Agent 入口指南与五分支流程
+├── GLOSSARY.md                          # 领域词表
+├── package.json                         # Node >= 20，零 npm 依赖
+├── references/schema-and-extraction.md  # 完整协议、提炼原则、写作规范与复审流程
+├── scripts/                             # 单入口 CLI（methods.mjs）与零依赖模块（lib/）
+├── assets/                              # 离线阅读页样式、交互脚本与统一工作台令牌
+├── examples/starter-bundle/             # 脱敏教学示例库（1 案例 + 3 方法页 + 1 反思便签）
+├── evals/                               # 黑盒回归与文档卫生测试（npm test）
 ├── docs/adr/                            # 架构决策记录（ADR 0001..0003）
-├── agents/openai.yaml                   # Agent 元信息清单
-├── LICENSE                              # AGPL-3.0-only
-├── NOTICE                               # 来源与署名边界说明
-├── TRADEMARK.md                         # 项目名称与商标政策
-└── COMMERCIAL.md                        # 商业合作与闭源授权说明
+└── LICENSE / NOTICE / TRADEMARK.md / COMMERCIAL.md
 ```
 
-### 本地测试与示例校验
-
 ```bash
-# 运行全部黑盒回归与文档卫生测试（node evals/run-all.mjs）
-npm test
-
-# 校验内置脱敏教学夹具
-npm run check:example
+npm test              # 运行全部黑盒回归与文档卫生测试
+npm run check:example # 校验内置脱敏示例库
 ```
 
 </details>
 
 ---
 
-## 品牌边界、开源协议与商业合作
+## 开源协议与署名
 
-- **许可协议**：以 [AGPL-3.0-only](LICENSE) 发布，允许商业使用；若分发修改版或通过网络提供修改版服务，须按协议公开对应源码。
-- **署名与商标**：请保留 [NOTICE](NOTICE) 中的作者与来源识别（`阿祖不看 TVC · demyth.info`）；来源识别保留在 Skill 文档与离线阅读页，默认不写入最终客户交付物。修改或衍生版本请标注 fork 且不得暗示官方背书，详见 [TRADEMARK.md](TRADEMARK.md)。
-- **商业支持**：团队私有工作方法知识库建设、历史项目资产蒸馏或闭源商业授权，请联系 `Lawyif@163.com` 或访问 [demyth.info](https://demyth.info)，详见 [COMMERCIAL.md](COMMERCIAL.md)。
+- **许可协议**：[AGPL-3.0-only](LICENSE)，允许商业使用；分发修改版或提供修改版网络服务须公开源码。
+- **署名与商标**：请保留 [NOTICE](NOTICE) 中的来源识别（`阿祖不看 TVC · demyth.info`），保留在 Skill 文档与离线阅读页即可，默认不写入客户交付物；衍生版本请注明 fork，详见 [TRADEMARK.md](TRADEMARK.md)。
+- **商业合作**：团队方法库建设、历史资产提炼或闭源授权，请联系 `Lawyif@163.com` 或访问 [demyth.info](https://demyth.info)，详见 [COMMERCIAL.md](COMMERCIAL.md)。
 
 ## 相关项目
 
@@ -223,16 +203,13 @@ Planner's Desk 开源商业策略与内容工作流套件：
 
 - [Planners Proposal](https://github.com/thePlannerIvan/planners-proposal) —— 商业提案策略共创与 Storyline 主线工作台
 - [Planners Bypage](https://github.com/thePlannerIvan/planners-bypage) —— 逐页 PPT 文案展开、配图与核查工作台
-- [Planners Note](https://github.com/thePlannerIvan/planners-note) —— 纯净无锚点 ProseMirror 所见即所得 Markdown 协作编辑器
-- [Planners Board](https://github.com/thePlannerIvan/planners-board) —— 通用商业矢量视觉画布、图表/架构图插槽与 PPTX/PDF 工作台
-- [Planners Fact Check](https://github.com/thePlannerIvan/planners-fact-check) —— 来源台账与独立上下文事实核查交付门禁
-- [Planners Review Core](https://github.com/thePlannerIvan/planners-review-core) —— 双宿主审阅通信桥与独立静态 HTML 空间批注底座
-- [Planners Quali Box](https://github.com/thePlannerIvan/planners-quali-box) —— 社媒/访谈/开放题定性分析工具箱与离线报告
-- [Planners Quanti Box](https://github.com/thePlannerIvan/planners-quanti-box) —— 通用定量决策分析与出版级离线报告
-- [Slide Copy](https://github.com/thePlannerIvan/slide-copy) —— 商业幻灯片与 PPT 上屏文案核心规范
-- [Storytelling](https://github.com/thePlannerIvan/storytelling) —— 高认知引力商业叙事与故事推进引擎
-- [Sparkling](https://github.com/thePlannerIvan/sparkling) —— 高认知摩擦力业务破局研讨工作流
+- [Planners Note](https://github.com/thePlannerIvan/planners-note) —— 纯净 Markdown 实时协同编辑器
+- [Planners Board](https://github.com/thePlannerIvan/planners-board) —— 商业矢量画布与 PPTX/PDF 工作台
+- [Planners Fact Check](https://github.com/thePlannerIvan/planners-fact-check) —— 来源台账与独立上下文事实核查门禁
+- [Planners Review Core](https://github.com/thePlannerIvan/planners-review-core) —— 双宿主审阅桥与独立 HTML 空间批注底座
+- [Planners Quali Box](https://github.com/thePlannerIvan/planners-quali-box) / [Planners Quanti Box](https://github.com/thePlannerIvan/planners-quanti-box) —— 定性与定量研究分析工具箱
+- [Slide Copy](https://github.com/thePlannerIvan/slide-copy) · [Storytelling](https://github.com/thePlannerIvan/storytelling) · [Sparkling](https://github.com/thePlannerIvan/sparkling)
 
 ## English Summary
 
-Planners Methods is an open-source, zero-dependency working-method wiki engine inspired by Karpathy's LLM Wiki workflow and Google OKF's minimal bundle conventions. It cleanly separates the public engine from your private Markdown Knowledge Bundle, distills historical projects into 5 orthogonal seed types (`method`, `recipe`, `expression`, `platform`, `category`) governed by 6 Leading Words, protects human-verified craft via Authority Lock with staleness co-review, provides Catalog-First routing (`list`) alongside domain-gated multi-hop `query` for downstream proposal workflows, and compiles a self-contained zero-external-link offline HTML viewer.
+Planners Methods is an open-source, zero-dependency personal working-method wiki engine inspired by Karpathy's LLM Wiki workflow and Google OKF's minimal bundle conventions. It keeps the public engine completely separate from your private Markdown bundle, distills historical projects into 5 starter types (`method`, `recipe`, `expression`, `platform`, `category`) guided by 6 Leading Words, protects human-verified judgements (`authority: human`) with expiry co-review, routes primarily via a compact catalog (`list` / `index.md`) backed by domain-gated auxiliary `query`, and compiles a self-contained offline HTML viewer.
