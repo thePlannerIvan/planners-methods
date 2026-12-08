@@ -8,6 +8,9 @@ export const STARTER_TYPES = new Set([
   'platform',
   'category',
 ]);
+export const STARTER_TYPE_ORDER = [...STARTER_TYPES];
+export const STARTER_TYPE_RANK = new Map(STARTER_TYPE_ORDER.map((t, idx) => [t, idx]));
+export const DOMAIN_SCOPED_TYPES = new Set(['platform', 'category']);
 export const VALID_STATUSES = new Set(['active', 'draft', 'superseded', 'archived']);
 export const VALID_AUTHORITIES = new Set(['human', 'synthesized']);
 
@@ -19,6 +22,68 @@ export function isValidIsoDate(str) {
   if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
   const d = new Date(`${str}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === str;
+}
+
+export function isUniversalPage(page) {
+  const doms = page.domain || [];
+  return doms.length === 0 && !DOMAIN_SCOPED_TYPES.has(String(page.type || '').toLowerCase());
+}
+
+export function domainsOverlap(domsA, domsB) {
+  if (!domsA?.length || !domsB?.length) return false;
+  const lowerA = domsA.map((d) => String(d).toLowerCase());
+  const lowerB = domsB.map((d) => String(d).toLowerCase());
+  return lowerA.some((a) => lowerB.some((b) => a === b || a.includes(b) || b.includes(a)));
+}
+
+export function matchesDomainFilter(page, domainLowerList) {
+  if (!domainLowerList || domainLowerList.length === 0) return true;
+  if (isUniversalPage(page)) return true;
+  return domainsOverlap(page.domain, domainLowerList);
+}
+
+export function evaluateFreshness(page, today) {
+  if (isRetiredStatus(page.status)) {
+    return {
+      stale: false,
+      needs_human_review: false,
+      freshness_note: null,
+    };
+  }
+
+  const stale = isValidIsoDate(page.staleAfter) && page.staleAfter < today;
+  if (!stale) {
+    return {
+      stale: false,
+      needs_human_review: false,
+      freshness_note: null,
+    };
+  }
+
+  const needsHumanReview = page.authority === 'human';
+  const freshnessNote = needsHumanReview
+    ? `人类权威页已超期（stale_after: ${page.staleAfter}），引用前请主动与实践者复审讨论，确认刷新日期、修订或退场。`
+    : `页面已超期（stale_after: ${page.staleAfter}），建议结合近期实战核验或更新。`;
+
+  return {
+    stale: true,
+    needs_human_review: needsHumanReview,
+    freshness_note: freshnessNote,
+  };
+}
+
+export function formatPageBadges(item) {
+  const typeLabel = item.type || 'untyped';
+  const scopeBadge = item.domain && item.domain.length > 0
+    ? `${typeLabel} · ${item.domain.join('/')}`
+    : typeLabel;
+  const badges = [scopeBadge, item.authority, item.status];
+  const sourceCount = Number(item.source_count ?? (item.sources ? item.sources.length : 0));
+  if (sourceCount >= 2) badges.push(`${sourceCount}案验证`);
+  else if (sourceCount === 1) badges.push('1案样本');
+  if (item.needs_human_review) badges.push('NEEDS_HUMAN_REVIEW');
+  if (item.stale) badges.push('STALE');
+  return `[${badges.join(' | ')}]`;
 }
 
 export function normalizeRelativeRef(raw) {

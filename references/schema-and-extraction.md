@@ -64,11 +64,11 @@ last_verified: 2026-12-01
 ```
 
 - **硬错误（`check` 退出码 `1`，必须清零）**：核心文件或核心目录（含 `wiki/`、`cases/`、`inbox/`）缺失、缺 Frontmatter、缺 `type`、`wiki/` 放入 `type: case`、`cases/` 放入非 `type: case`、非法 `status`/`authority`、重复 `conceptId`（`id` 或路径冲突）、内部断链或越界链接、指向不存在 `cases/` 的 `sources`、孤儿活页（未入 `index.md`）、现行页误入 `archive-index.md`、退场页滞留 `index.md` 或缺失于 `archive-index.md`、索引重复收录。
-- **软治理信号（`check` 退出码仍为 `0`，用于驱动治理讨论）**：`stale_human_page`（同步汇总至 `governance.human_review_due`）、`stale_page`、`missing_domain`（`platform` 或 `category` 活页缺少 `domain`）、`missing_sources`、`isolated_graph_node`（`wiki/` 内零出链且零入链）、`oversized_page`（> 180 行）、`singleton_custom_type`（仅出现 1 次的 5 种子外自定义页型）、`pending_inbox`。
+- **软治理信号（`check` 退出码仍为 `0`，用于驱动治理讨论）**：`stale_human_page`（同步汇总至 `governance.human_review_due`）、`stale_page`、`missing_domain`（`platform` 或 `category` 活页缺少 `domain`）、`missing_sources`、`isolated_graph_node`（`wiki/` 内零出链且零入链）、`oversized_page`（> 180 行）、`catalog_bloat_hint`（现行活页体量偏高时的温和融合提示，> 100 页，提醒通过同族归并升维与双索引退场保持目录紧凑）、`singleton_custom_type`（仅出现 1 次的 5 种子外自定义页型）、`pending_inbox`。
 
 ---
 
-## 二、5 核心种子页型（Seed Types）、`domain` 作用域与开放带标检索
+## 二、5 核心种子页型（Seed Types）、`domain` 作用域与目录先路由
 
 `wiki/` 不预设硬编码子目录，使同一工作场景下的破题思路、避坑红线与页面呈现语法能够自然共置在一页内，并通过相对 Markdown 链接织图。
 
@@ -80,17 +80,19 @@ last_verified: 2026-12-01
 | `recipe` | **叙事与信息组织方式**（怎样开题、破题、落题及串接多把方法的推进节奏） | 从 Brief 拆解到策略定案的端到端章节推进、多把单点方法的串联编排 | 通常留空（通用）；**12 个月** |
 | `expression` | **单页或局部多页的页面呈现语法**（论证推进与视觉表达，直供 `bypage` 与写 PPT） | P1–P3 冲突到落子论证页序、单页标题链与视觉骨架、对比矩阵与价值阶梯图（常配 `applies_to: [bypage]`） | 通常留空（通用）；**12 个月** |
 | `platform` | **平台生态与一线实操体感**（高时效） | 小红书种草到搜索词根承接、抖音流量分发与转化节点、投放节奏与平台规则踩坑点 | 推荐填 `domain`（如 `[小红书]`、`[抖音]`）；**3–6 个月** |
-| `category` | **品类/行业实战认知**（允许从单品牌起步但诚实保持自我怀疑，随多品牌案例挑战与演进；单品牌专属知识严格留在 `cases/`） | 价格带博弈、老牌焕新与渠道利益平衡、品类心智门槛与消费决策结构（如 `[运动户外]`、`[大健康-骨关节]`） | 推荐填 `domain`（如 `[运动户外]`、`[大健康-骨关节]`）；**6–12 个月** |
+| `category` | **品类/行业实战认知**（恪守「一核心品类一页」，允许从单案起步但必须写明样本边界与失效前提，随多案例挑战演进；单品牌专属知识严格留在 `cases/`） | 价格带博弈、老牌焕新与渠道利益平衡、品类心智门槛与消费决策结构（如 `[运动户外]`、`[大健康-骨关节]`） | 推荐填 `domain`（如 `[运动户外]`、`[大健康-骨关节]`）；**6–12 个月** |
 
 ### 宽容 OKF 涌现新词治理
 
 - 当一批实践知识无法自然放进上述 5 个核心种子时，允许直接创造小写 kebab-case 的新 `type`（如 `heuristic`、`pricing`、`launch-cadence`），解析器与 `check` 永不崩溃。
 - 定期体检时关注 `check` 输出的 `governance.singleton_custom_types`：若 5 种子之外的某个自定义页型仅出现 1 次，`check` 仅发出软提示，人机复盘决定将其归并回现有词表，还是保留作为新涌现方向。
 
-### 开放带标检索与 `--domain` 可选收敛
+### 目录先路由（Catalog-First）与辅助关键词检索收敛
 
-- **默认开放带标**：不传 `--domain` 时，`query` 检索全部现行 `wiki/` 页（**不**默认隐藏 `platform` / `category` 页，以保留跨行业类比启发）；输出中携带 `domain`、`source_count`，文本格式统一标示为 `[type · domain1/domain2 | authority | status | N案样本/N案验证]`（如 `[category · 大健康-骨关节 | synthesized | draft | 1案样本]`、`[method | human | active | 2案验证]`，0 出处则省略样本标），让调用方一眼看清适用域与证据底数。
-- **可选收敛**：传入一个或多个 `--domain <name>` 时，保留全部通用页（空 `domain` 且非 `platform`/`category`）+ 命中任一 `--domain`（大小写不敏感精确或子串包含）的限定页，同时 `domain` 字段本身以权重 `3` 参与关键词打分。
+- **唯一主入口：目录先路由（Catalog-First）**：日常调用与下游消费统一以 `scripts/methods.mjs list`（配合 `index.md`）作为唯一主路由入口，不设页数阈值分轨。`list --text` 以单行紧凑卡片输出全部现行活页的 `[type · domain | authority | status | N案样本/N案验证]`、标签、鲜度提示与一句话摘要，支持 `--type`、`--domain`、`--applies-to` 预筛与 `--optional` 静默跳过；代理直接凭语义与标签点选 3–5 篇目标活页后再读正文，彻底避开全文词频误导。活跃活页增长触发 `check` 的 `catalog_bloat_hint` 时，应优先归并升维与双索引退场，以精炼图谱维系路由信噪比。
+- **辅助定向查词（`query`）与两项降噪收敛**：保留 `scripts/methods.mjs query` 用于按特定术语反查旧案例、定位冷门概念或做多跳图谱回溯，输出沿用 `[type · domain1/domain2 | authority | status | N案样本/N案验证]`（如 `[category · 大健康-骨关节 | synthesized | draft | 1案样本]`、`[method | human | active | 2案验证]`，0 出处则省略样本标）：
+  - **标签/领域准入与 `--domain` 可选收敛**：未传入 `--domain` 且提供关键词时，`platform` 与 `category` 活页仅在自身标题、别名、`domain` 或 `tags` 命中查询词时才参与计分上榜，避免长文品类页因正文泛词挤占通用方法前排（`cases/` 底稿及通用/其他页型不受此门禁限制）；传入一个或多个 `--domain <name>` 时，保留全部通用页（空 `domain` 且非 `platform`/`category`）+ 命中任一 `--domain`（大小写不敏感精确或子串包含）的限定页，同时 `domain` 字段本身以权重 `3` 参与计分。
+  - **1 跳邻居默认上限（Top 5）**：图谱展开默认最多返回 5 条最相关邻居（按跳数 → 主动出链 `links_to`/`source_case` 优先于反向入链 → 同域或通用节点优先 → 人类权威态优先排序截断），按需通过 `--max-neighbors <0-50>` 显式覆盖。
 
 ---
 
@@ -131,19 +133,27 @@ last_verified: 2026-12-01
 6. **`Argumentative Progression`（论证推进）**
    - `recipe` 与 `expression` 活页必须交代信息如何一步步推动听众改变认知——写清每一跳的逻辑转折、破旧立新顺序与页面视觉/标题承接，而不是列一张静态的“包含哪五部分”清单。
 
+### 商业/广告策略师专业语域、单品类纯化与单案样本边界
+
+除六大演进领词外，所有新建与重构的活方法页须严格执行三条内容底线：
+
+- **商业/广告策略师专业语域与业内常规用词**：行文精准、克制、直接指向具体工作动作，统一使用商业策略与品牌广告行业的业内常规用词（如品类渗透、价格带卡位、人群破圈、渠道价盘、种草转搜索、资源分仓），确保原句放进面向品牌 VP 或策略总监的正式提案中既准确扎实、又符合资深策略师口吻；严禁自造晦涩复合词（生造四字黑话），亦严禁使用过于随意的聊天口语与松散感叹。
+- **一核心品类一页（单品类纯化）**：`category` 活页严格遵循「一核心品类一页」原则——仅当相邻小类高度共享同一购买决策周期、渠道结构与客单价逻辑时方可合页；购买决策机制不同的行业必须拆为各自独立的品类页并精确绑定对应 `cases/` 出处，杜绝多行业拼盘页造成跨品类串味。
+- **`1案样本` 显式样本边界与潜在失效前提**：任何 `sources` 仅包含 1 份案例（标示为 `1案样本`）的 `category`、`platform` 或 `method` 活页，必须在正文显式写明「样本边界与潜在失效前提」——交代该样本所处的价格带、发展阶段、渠道结构与投放体量，以及迁移到哪些场景时原判断可能失效，防止将单次项目体感误当作普适规律。
+
 ### Wiki-blind 第一性原理先解码
 
 执行 `Auto-Ingest` 解码新项目时，严格执行**两步隔离**：
 1. **先不读 `wiki/` 独立解码 `cases/`**：仅基于原始 Brief、调研纪要与交付物，从第一性原理写清该项目的业务僵局、过程转折、关键取舍与单品牌细节，落盘至 `cases/<slug>.md`。
-2. **再查 `wiki/` 对照蒸馏**：完成 `cases/` 后再运行 `query` 对照现有 `wiki/`，判断该案例究竟是补充了新证据（追加 `sources`）、构成了**反例挑战（Counterexample Challenge）**、还是带来了全新的 `Practitioner Delta`——彻底规避先看旧库导致的锚定偏差。
+2. **再查 `wiki/` 对照蒸馏**：完成 `cases/` 后再通过 `list`（按需辅以 `query`）对照现有 `wiki/`，判断该案例究竟是补充了新证据（追加 `sources`）、构成了**反例挑战（Counterexample Challenge）**、还是带来了全新的 `Practitioner Delta`——彻底规避先看旧库导致的锚定偏差。
 
 ### 活页结构与 `query` 自动摘取对齐
 
-不强求僵化的固定 7 段模板，但遵循以下约定可让 `query` 精准提取高亮字段并保障人类扫读效率：
+不强求僵化的固定 7 段模板，但遵循以下约定可让 `query` 精准摘取 `pitfalls` / `page_structure` 高亮字段，并保障 `list` 摘要与人类扫读效率：
 
 - **红线置顶**：在正文最前部设 `## 误用红线`（或 `## 避坑与红线` / `## 失效边界`），`query` 会自动摘取为 `pitfalls`。
 - **页面表达共置**：当某活页包含 PPT/提案呈现语法（尤其是 `expression` 与部分 `recipe`）时，在同页设 `## 页面表达结构`（或 `## 页序与论证结构`），`query` 会自动摘取为 `page_structure`，供 `planners-bypage` 按 `applies_to: [bypage]` 精准消费。
-- **图谱互链**：每篇新活页至少与 1–2 篇互补、前置或对比活页用标准相对 Markdown 链接相连（写法见示例活页 [品类升级诊断法](../examples/starter-bundle/wiki/category-upgrade-diagnosis.md) 的「关联方法」小节），并注明链接关系（前置依赖 / 下游衔接 / 对比反例），避免形成 `isolated_graph_node`。
+- **高信噪比图谱互链**：每篇新活页至少与 1–2 篇真正存在互补、前置依赖、冲突对比或场景落地关系的活页用标准相对 Markdown 链接相连（写法见示例活页 [品类升级诊断法](../examples/starter-bundle/wiki/category-upgrade-diagnosis.md) 的「关联方法」小节），并注明链接关系，避免形成 `isolated_graph_node`，同时克制无强因果关系的机械平台挂链。
 - **篇幅控制**：单篇活页聚焦单一可复用主题，建议控制在 180 行以内；超过 180 行时按工作阶段或子问题拆分并互链。
 
 ### 可选真实 Brief 盲测效用检验（Optional Real-Brief Blind Utility Check）
@@ -177,7 +187,7 @@ last_verified: 2026-12-01
 
 人类实战经验同样会随平台算法迭代、渠道洗牌与消费环境变化而失效。只要触发以下任一信号：
 - `check` 输出 `stale_human_page` / `governance.human_review_due` 非空；
-- `query` 返回命中项 `needs_human_review: true`；
+- `list` / `query` 返回项含 `needs_human_review: true`；
 
 代理必须主动发起简明的人机复审讨论，向实践者呈现三项信息：
 1. **待审页面与状态**：标题、相对路径、`type`、`domain`、`last_verified` 与已超期的 `stale_after`；

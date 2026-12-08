@@ -103,15 +103,34 @@ test('starter-bundle bilingual query (zh compounds + en + mixed), snippet extrac
     assert.ok(p1Hit.pitfalls && p1Hit.pitfalls.includes('P1'), 'Expected pitfalls snippet');
     assert.ok(p1Hit.page_structure && p1Hit.page_structure.includes('P1') && p1Hit.page_structure.includes('P3'), 'Expected page_structure snippet');
 
-    // 4. English concept_id / slug query ("seeding search")
+    // 4. English concept_id / slug query works on universal method pages ("upgrade diagnosis"),
+    //    while platform/category pages are NOT admitted solely via filename slug when --domain is omitted
     const enRes = runCli(
-      ['query', 'seeding', 'search', '--wiki-dir', STARTER_DIR, '--today', '2026-12-07'],
+      ['query', 'upgrade', 'diagnosis', '--wiki-dir', STARTER_DIR, '--today', '2026-12-07'],
       { configPath: sb.configPath },
     );
     assert.equal(enRes.status, 0, enRes.stderr);
     assert.ok(enRes.json.results.length >= 1);
-    assert.equal(enRes.json.results[0].rel_path, 'wiki/social-seeding-search-loop.md');
+    assert.equal(enRes.json.results[0].rel_path, 'wiki/category-upgrade-diagnosis.md');
     assert.ok(enRes.json.results[0].matched_fields.includes('conceptId'));
+
+    const gatedSlugRes = runCli(
+      ['query', 'seeding', 'search', '--wiki-dir', STARTER_DIR, '--today', '2026-12-07'],
+      { configPath: sb.configPath },
+    );
+    assert.equal(gatedSlugRes.status, 0, gatedSlugRes.stderr);
+    assert.ok(
+      !gatedSlugRes.json.results.some((r) => r.rel_path === 'wiki/social-seeding-search-loop.md'),
+      'platform page must NOT pass admission gate via conceptId/filename slug alone',
+    );
+
+    const explicitDomainSlugRes = runCli(
+      ['query', 'seeding', 'search', '--domain', '小红书', '--wiki-dir', STARTER_DIR, '--today', '2026-12-07'],
+      { configPath: sb.configPath },
+    );
+    assert.equal(explicitDomainSlugRes.status, 0, explicitDomainSlugRes.stderr);
+    assert.equal(explicitDomainSlugRes.json.results[0]?.rel_path, 'wiki/social-seeding-search-loop.md');
+    assert.ok(explicitDomainSlugRes.json.results[0].matched_fields.includes('conceptId'));
 
     // 5. Stopword-only query ("如何") and punctuation-only query ("？？？") must NOT return every page with score=1
     const stopwordOnly = runCli(
@@ -1420,6 +1439,861 @@ authority: synthesized
     );
     assert.equal(filteredText.status, 0, filteredText.stderr);
     assert.match(filteredText.stdout, /domain=大健康/);
+  } finally {
+    sb.cleanup();
+  }
+});
+
+test('v1.2 domain/tag admission gate excludes body/summary/pitfalls/headings/appliesTo-only scoped pages when --domain is omitted', () => {
+  const sb = makeSandbox();
+  try {
+    const bundleDir = initTempBundle(sb, 'admission-gate-bundle');
+
+    writeRel(
+      bundleDir,
+      'wiki/method-cold-start.md',
+      `---
+type: method
+title: 新锐消费品冷启动打法
+status: active
+authority: human
+applies_to: [proposal]
+tags: [冷启动, 增长]
+---
+
+# 新锐消费品冷启动打法
+
+## 核心判断
+先锁定高势能单点场景完成冷启动，再放大投放。
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/recipe-launch.md',
+      `---
+type: recipe
+title: 红海新品上市叙事配方
+status: active
+authority: synthesized
+applies_to: [proposal]
+tags: [新品上市, 冷启动]
+---
+
+# 红海新品上市叙事配方
+
+围绕冷启动窗口组织四步论证主线。
+`,
+    );
+
+    // Long category page stuffed with generic buzzwords ONLY in summary/headings/pitfalls/body/applies_to
+    writeRel(
+      bundleDir,
+      'wiki/cat-outdoor.md',
+      `---
+type: category
+domain: [运动户外]
+title: 运动户外品类认知
+status: active
+authority: human
+applies_to: [proposal]
+tags: [运动户外, 冲锋衣]
+summary: 讨论小红书冷启动与功能饮料跨界人群调研方法
+---
+
+# 运动户外品类认知
+
+## 小红书冷启动节奏
+
+## 误用红线
+做小红书冷启动不要照搬功能饮料的投放节奏，冷启动失败多源于盲目铺量。
+
+## 正文细节
+小红书冷启动、功能饮料对比、小红书冷启动实操、冷启动复盘、小红书冷启动转化、功能饮料冷启动案例。
+`,
+    );
+
+    // Unrelated platform page mentioning 小红书 and 冷启动 only in body
+    writeRel(
+      bundleDir,
+      'wiki/plat-douyin.md',
+      `---
+type: platform
+domain: [抖音]
+title: 抖音直播转化节奏
+status: active
+authority: human
+applies_to: [proposal]
+tags: [抖音, 直播]
+---
+
+# 抖音直播转化节奏
+
+相比小红书冷启动，抖音冷启动更依赖直播间即时转化。小红书冷启动只做前置蓄水，功能饮料冷启动亦然。
+`,
+    );
+
+    // Non-platform/non-category page with explicit non-empty domain -> NOT gated by platform/category admission gate
+    writeRel(
+      bundleDir,
+      'wiki/scoped-appliance-method.md',
+      `---
+type: method
+domain: [大家电]
+title: 大家电线下巡店诊断
+status: active
+authority: human
+applies_to: [proposal]
+tags: [大家电, 线下渠道]
+---
+
+# 大家电线下巡店诊断
+
+在讨论小红书冷启动与功能饮料冷启动时，大家电线下巡店有完全不同的节奏。冷启动、冷启动、冷启动。
+`,
+    );
+
+    // Domain-tagged case note whose match lives ONLY in body text -> --include-cases must NOT gate cases/ notes
+    writeRel(
+      bundleDir,
+      'cases/case-beverage-body-only.md',
+      `---
+type: case
+domain: [功能饮料]
+title: 某新锐品牌复盘底稿
+status: active
+authority: synthesized
+raw_sources:
+  - beverage-review.pdf
+---
+
+# 某新锐品牌复盘底稿
+
+正文中记录了电解质冷启动复盘与小红书冷启动的实操转折。
+`,
+    );
+
+    // Category page whose English filename slug contains "category" and "home" (and body mentions both),
+    // but title/aliases/domain/tags contain NEITHER "home" nor "category" -> MUST be rejected by admission gate!
+    writeRel(
+      bundleDir,
+      'wiki/category-home-demo.md',
+      `---
+type: category
+domain: [卫浴厨电]
+title: 卫浴选购心智认知
+aliases: [厨卫决策链路]
+status: active
+authority: human
+applies_to: [proposal]
+tags: [卫浴, 装企渠道]
+---
+
+# 卫浴选购心智认知
+
+正文中顺带提及 home 场景与 category 心智扩展，但标题、别名、领域与标签均不含英文词。
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'index.md',
+      `# Index
+
+- [method-cold-start](wiki/method-cold-start.md)
+- [recipe-launch](wiki/recipe-launch.md)
+- [cat-outdoor](wiki/cat-outdoor.md)
+- [plat-douyin](wiki/plat-douyin.md)
+- [scoped-appliance-method](wiki/scoped-appliance-method.md)
+- [category-home-demo](wiki/category-home-demo.md)
+`,
+    );
+
+    // 1. Natural language query without --domain: body/summary/headings/pitfalls-only platform/category pages MUST be excluded,
+    //    while non-platform/category pages (including domain-tagged method pages) are NOT gated
+    const res = runCli(
+      ['query', '新锐功能饮料如何做小红书冷启动', '--limit', '10', '--wiki-dir', bundleDir],
+      { configPath: sb.configPath },
+    );
+    assert.equal(res.status, 0, res.stderr);
+    const hitPaths = res.json.results.map((r) => r.rel_path);
+    assert.ok(hitPaths.includes('wiki/method-cold-start.md'), `Expected universal method page in results: ${hitPaths}`);
+    assert.ok(hitPaths.includes('wiki/recipe-launch.md'), `Expected universal recipe page in results: ${hitPaths}`);
+    assert.ok(hitPaths.includes('wiki/scoped-appliance-method.md'), `Non-platform/category method page must NOT be gated: ${hitPaths}`);
+    assert.ok(!hitPaths.includes('wiki/cat-outdoor.md'), `Unrelated category page leaked via body/summary/headings/pitfalls: ${hitPaths}`);
+    assert.ok(!hitPaths.includes('wiki/plat-douyin.md'), `Unrelated platform page leaked via body: ${hitPaths}`);
+
+    // 2. Query matching ONLY applies_to ("proposal") without --domain MUST NOT admit platform/category pages
+    const appliesKeywordRes = runCli(
+      ['query', 'proposal', '--limit', '10', '--wiki-dir', bundleDir],
+      { configPath: sb.configPath },
+    );
+    assert.equal(appliesKeywordRes.status, 0, appliesKeywordRes.stderr);
+    const appliesHitPaths = appliesKeywordRes.json.results.map((r) => r.rel_path);
+    assert.ok(appliesHitPaths.includes('wiki/method-cold-start.md'));
+    assert.ok(appliesHitPaths.includes('wiki/recipe-launch.md'));
+    assert.ok(appliesHitPaths.includes('wiki/scoped-appliance-method.md'));
+    assert.ok(!appliesHitPaths.includes('wiki/cat-outdoor.md'), `Scoped category page leaked via applies_to: ${appliesHitPaths}`);
+    assert.ok(!appliesHitPaths.includes('wiki/plat-douyin.md'), `Scoped platform page leaked via applies_to: ${appliesHitPaths}`);
+
+    // 3. Filename slug / conceptId words ("home", "category") must NOT sneak category-home-demo.md past the admission gate
+    for (const slugWord of ['home', 'category']) {
+      const slugRes = runCli(
+        ['query', slugWord, '--limit', '10', '--wiki-dir', bundleDir],
+        { configPath: sb.configPath },
+      );
+      assert.equal(slugRes.status, 0, slugRes.stderr);
+      const slugPaths = slugRes.json.results.map((r) => r.rel_path);
+      assert.ok(
+        !slugPaths.includes('wiki/category-home-demo.md'),
+        `category-home-demo.md leaked past admission gate via conceptId slug for "${slugWord}": ${slugPaths}`,
+      );
+    }
+
+    // 4. --include-cases must NOT gate cases/ notes even when a case note carries a domain field and matches body text only
+    const caseBodyRes = runCli(
+      ['query', '电解质冷启动复盘', '--include-cases', '--limit', '10', '--wiki-dir', bundleDir],
+      { configPath: sb.configPath },
+    );
+    assert.equal(caseBodyRes.status, 0, caseBodyRes.stderr);
+    const caseBodyPaths = caseBodyRes.json.results.map((r) => r.rel_path);
+    assert.ok(
+      caseBodyPaths.includes('cases/case-beverage-body-only.md'),
+      `Expected domain-tagged case note body match with --include-cases, got: ${caseBodyPaths}`,
+    );
+  } finally {
+    sb.cleanup();
+  }
+});
+
+test('v1.2 admission gate admits title/aliases/domain/tags matches, honors explicit --domain & filter-only bypass, and ignores wiki/ path prefix', () => {
+  const sb = makeSandbox();
+  try {
+    const bundleDir = initTempBundle(sb, 'admission-positive-bundle');
+
+    writeRel(
+      bundleDir,
+      'cases/case-xhs-1.md',
+      `---
+type: case
+title: 小红书案例一
+status: active
+authority: synthesized
+raw_sources: [xhs-1.pdf]
+---
+
+# 小红书案例一
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/plat-xhs-loop.md',
+      `---
+type: platform
+domain: [小红书]
+title: 社区内容种草节奏
+aliases: [笔记心智链路]
+tags: [双列流, 搜索承接]
+status: active
+authority: human
+applies_to: [proposal]
+sources:
+  - cases/case-xhs-1.md
+---
+
+# 社区内容种草节奏
+
+讨论功能饮料冷启动时的内容与搜索联动。
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/cat-outdoor.md',
+      `---
+type: category
+domain: [运动户外]
+title: 硬壳机能服饰认知
+aliases: [冲锋衣赛道]
+tags: [防晒衣, 露营]
+status: active
+authority: human
+applies_to: [proposal]
+---
+
+# 硬壳机能服饰认知
+
+正文中顺带提及冷启动与 wiki 知识沉淀机制。
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/method-generic.md',
+      `---
+type: method
+title: 通用冷启动诊断法
+status: active
+authority: synthesized
+applies_to: [proposal]
+---
+
+# 通用冷启动诊断法
+
+适用于跨行业冷启动与 wiki 梳理。
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'index.md',
+      `# Index
+
+- [plat-xhs-loop](wiki/plat-xhs-loop.md)
+- [cat-outdoor](wiki/cat-outdoor.md)
+- [method-generic](wiki/method-generic.md)
+`,
+    );
+
+    // 1. Domain match admits plat-xhs-loop (title does NOT mention 小红书), while excluding cat-outdoor
+    const domHit = runCli(
+      ['query', '新锐功能饮料如何做小红书冷启动', '--wiki-dir', bundleDir, '--text'],
+      { configPath: sb.configPath },
+    );
+    assert.equal(domHit.status, 0, domHit.stderr);
+    assert.match(domHit.stdout, /\[platform · 小红书 \| human \| active \| 1案样本\]/);
+    assert.ok(!domHit.stdout.includes('wiki/cat-outdoor.md'));
+
+    // 2. Title match admits cat-outdoor
+    const titleHit = runCli(['query', '硬壳机能', '--wiki-dir', bundleDir], { configPath: sb.configPath });
+    assert.equal(titleHit.status, 0, titleHit.stderr);
+    assert.deepEqual(titleHit.json.results.map((r) => r.rel_path), ['wiki/cat-outdoor.md']);
+
+    // 3. Aliases match admits cat-outdoor and plat-xhs-loop
+    const aliasHit = runCli(['query', '冲锋衣赛道', '--wiki-dir', bundleDir], { configPath: sb.configPath });
+    assert.equal(aliasHit.status, 0, aliasHit.stderr);
+    assert.deepEqual(aliasHit.json.results.map((r) => r.rel_path), ['wiki/cat-outdoor.md']);
+
+    // 4. Tags match admits cat-outdoor
+    const tagHit = runCli(['query', '防晒衣', '--wiki-dir', bundleDir], { configPath: sb.configPath });
+    assert.equal(tagHit.status, 0, tagHit.stderr);
+    assert.deepEqual(tagHit.json.results.map((r) => r.rel_path), ['wiki/cat-outdoor.md']);
+
+    // 5. Querying "wiki" must NOT falsely admit cat-outdoor via its wiki/ directory prefix in conceptId
+    const wikiPrefixRes = runCli(['query', 'wiki', '--wiki-dir', bundleDir], { configPath: sb.configPath });
+    assert.equal(wikiPrefixRes.status, 0, wikiPrefixRes.stderr);
+    assert.deepEqual(wikiPrefixRes.json.results.map((r) => r.rel_path), ['wiki/method-generic.md']);
+
+    // 6. Explicit --domain bypasses the admission gate so body-only match "冷启动" admits cat-outdoor
+    const explicitDomRes = runCli(
+      ['query', '冷启动', '--domain', '运动户外', '--wiki-dir', bundleDir],
+      { configPath: sb.configPath },
+    );
+    assert.equal(explicitDomRes.status, 0, explicitDomRes.stderr);
+    assert.deepEqual(
+      explicitDomRes.json.results.map((r) => r.rel_path).sort(),
+      ['wiki/cat-outdoor.md', 'wiki/method-generic.md'],
+    );
+
+    // 7. Filter-only queries (terms.length === 0) are NOT blocked by the admission gate
+    const filterTypeRes = runCli(['query', '--type', 'category', '--wiki-dir', bundleDir], {
+      configPath: sb.configPath,
+    });
+    assert.equal(filterTypeRes.status, 0, filterTypeRes.stderr);
+    assert.deepEqual(filterTypeRes.json.results.map((r) => r.rel_path), ['wiki/cat-outdoor.md']);
+
+    const filterAppliesRes = runCli(['query', '--applies-to', 'proposal', '--wiki-dir', bundleDir], {
+      configPath: sb.configPath,
+    });
+    assert.equal(filterAppliesRes.status, 0, filterAppliesRes.stderr);
+    assert.deepEqual(
+      filterAppliesRes.json.results.map((r) => r.rel_path).sort(),
+      ['wiki/cat-outdoor.md', 'wiki/method-generic.md', 'wiki/plat-xhs-loop.md'],
+    );
+  } finally {
+    sb.cleanup();
+  }
+});
+
+test('v1.2 default neighbor cap (top 5) and priority sorting (hop -> relation -> domain alignment -> human authority -> rel_path)', () => {
+  const sb = makeSandbox();
+  try {
+    const bundleDir = initTempBundle(sb, 'neighbor-cap-bundle');
+
+    writeRel(
+      bundleDir,
+      'cases/case-xhs.md',
+      `---
+type: case
+title: 小红书起源案例
+status: active
+authority: synthesized
+raw_sources: [xhs-origin.pdf]
+---
+
+# 小红书起源案例
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/plat-xhs-hub.md',
+      `---
+type: platform
+domain: [小红书]
+title: XhsHub 小红书中心节点
+status: active
+authority: human
+sources:
+  - cases/case-xhs.md
+---
+
+# XhsHub 小红书中心节点
+
+出链到通用方法：[通用出链](b-out-univ-human.md)
+出链到跨品类参考：[大家电出链](z-out-other-cat.md)
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/b-out-univ-human.md',
+      `---
+type: method
+title: 通用出链方法
+status: active
+authority: human
+---
+
+# 通用出链方法
+
+指向二跳超级节点：[二跳节点](hop2-super.md)
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/hop2-super.md',
+      `---
+type: method
+title: 二跳通用权威节点
+status: active
+authority: human
+---
+
+# 二跳通用权威节点
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/z-out-other-cat.md',
+      `---
+type: category
+domain: [大家电]
+title: 大家电出链品类
+status: active
+authority: synthesized
+---
+
+# 大家电出链品类
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/m-in-univ-human.md',
+      `---
+type: method
+title: 通用入链权威方法
+status: active
+authority: human
+---
+
+# 通用入链权威方法
+
+反向引用：[中心节点](plat-xhs-hub.md)
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/n-in-xhs-human.md',
+      `---
+type: platform
+domain: [小红书]
+title: 小红书同域入链权威页
+status: active
+authority: human
+---
+
+# 小红书同域入链权威页
+
+反向引用：[中心节点](plat-xhs-hub.md)
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/a-in-xhs-synth.md',
+      `---
+type: platform
+domain: [小红书]
+title: 小红书同域入链草稿页
+status: draft
+authority: synthesized
+---
+
+# 小红书同域入链草稿页
+
+反向引用：[中心节点](plat-xhs-hub.md)
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/p-in-univ-synth.md',
+      `---
+type: recipe
+title: 通用入链草稿配方
+status: draft
+authority: synthesized
+---
+
+# 通用入链草稿配方
+
+反向引用：[中心节点](plat-xhs-hub.md)
+`,
+    );
+
+    const unrelatedDomains = ['运动户外', '美妆护肤', '口腔护理', '宠物食品', '母婴洗护', '居家日化'];
+    const unrelatedIndexLines = [];
+    for (let i = 0; i < unrelatedDomains.length; i += 1) {
+      const idx = String(i + 1).padStart(2, '0');
+      const rel = `wiki/aa-cat-${idx}.md`;
+      unrelatedIndexLines.push(`- [aa-cat-${idx}](${rel})`);
+      writeRel(
+        bundleDir,
+        rel,
+        `---
+type: category
+domain: [${unrelatedDomains[i]}]
+title: 无关品类回链 ${idx}
+status: active
+authority: human
+---
+
+# 无关品类回链 ${idx}
+
+反向引用：[中心节点](plat-xhs-hub.md)
+`,
+      );
+    }
+
+    writeRel(
+      bundleDir,
+      'index.md',
+      `# Index
+
+- [plat-xhs-hub](wiki/plat-xhs-hub.md)
+- [b-out-univ-human](wiki/b-out-univ-human.md)
+- [hop2-super](wiki/hop2-super.md)
+- [z-out-other-cat](wiki/z-out-other-cat.md)
+- [m-in-univ-human](wiki/m-in-univ-human.md)
+- [n-in-xhs-human](wiki/n-in-xhs-human.md)
+- [a-in-xhs-synth](wiki/a-in-xhs-synth.md)
+- [p-in-univ-synth](wiki/p-in-univ-synth.md)
+${unrelatedIndexLines.join('\n')}
+`,
+    );
+
+    // 1. Default query caps neighbors to top 5, exposes neighbors_total & neighbors_truncated, and excludes all 6 unrelated category backlinks
+    const res = runCli(['query', 'XhsHub', '--wiki-dir', bundleDir], { configPath: sb.configPath });
+    assert.equal(res.status, 0, res.stderr);
+    assert.equal(res.json.filters.max_neighbors, 5);
+    const hub = res.json.results[0];
+    assert.equal(hub.rel_path, 'wiki/plat-xhs-hub.md');
+    assert.equal(hub.neighbors_total, 12);
+    assert.equal(hub.neighbors_truncated, true);
+    assert.deepEqual(
+      hub.neighbors.map((n) => n.rel_path),
+      [
+        'wiki/b-out-univ-human.md', // hop1, links_to, universal, human
+        'wiki/z-out-other-cat.md',  // hop1, links_to, unrelated, synthesized (links_to beats all linked_by)
+        'wiki/m-in-univ-human.md',  // hop1, linked_by, universal, human (rel_path < n-)
+        'wiki/n-in-xhs-human.md',   // hop1, linked_by, same-domain, human
+        'wiki/a-in-xhs-synth.md',   // hop1, linked_by, same-domain, synthesized (beats unrelated human aa-cat-*)
+      ],
+    );
+
+    // 2. --hops 2 still keeps hop1 neighbors ahead of hop2 even when hop2 is links_to + universal + human
+    const hop2Res = runCli(['query', 'XhsHub', '--hops', '2', '--wiki-dir', bundleDir], {
+      configPath: sb.configPath,
+    });
+    assert.equal(hop2Res.status, 0, hop2Res.stderr);
+    const hub2 = hop2Res.json.results[0];
+    assert.equal(hub2.neighbors_total, 13);
+    assert.equal(hub2.neighbors_truncated, true);
+    assert.equal(hub2.neighbors.length, 5);
+    assert.ok(hub2.neighbors.every((n) => n.hop === 1), 'Hop-1 neighbors must fill top 5 before hop-2');
+
+    // 3. --include-cases ranks source_case alongside links_to ahead of linked_by
+    const withCasesRes = runCli(['query', 'XhsHub', '--include-cases', '--wiki-dir', bundleDir], {
+      configPath: sb.configPath,
+    });
+    assert.equal(withCasesRes.status, 0, withCasesRes.stderr);
+    const hubCases = withCasesRes.json.results.find((r) => r.rel_path === 'wiki/plat-xhs-hub.md');
+    assert.equal(hubCases.neighbors_total, 13);
+    assert.equal(hubCases.neighbors_truncated, true);
+    assert.deepEqual(
+      hubCases.neighbors.map((n) => n.rel_path),
+      [
+        'wiki/b-out-univ-human.md', // hop1, links_to, universal, human
+        'cases/case-xhs.md',        // hop1, source_case, universal, synthesized
+        'wiki/z-out-other-cat.md',  // hop1, links_to, unrelated, synthesized
+        'wiki/m-in-univ-human.md',  // hop1, linked_by, universal, human
+        'wiki/n-in-xhs-human.md',   // hop1, linked_by, same-domain, human
+      ],
+    );
+
+    // 4. --text surfaces truncation notice cleanly
+    const textRes = runCli(['query', 'XhsHub', '--wiki-dir', bundleDir, '--text'], {
+      configPath: sb.configPath,
+    });
+    assert.equal(textRes.status, 0, textRes.stderr);
+    assert.match(textRes.stdout, /max_neighbors=5/);
+    assert.match(textRes.stdout, /5\/12|--max-neighbors/);
+  } finally {
+    sb.cleanup();
+  }
+});
+
+test('v1.2 --max-neighbors explicit override (0..50), exit-2 validation on invalid values, and --help documentation', () => {
+  const sb = makeSandbox();
+  try {
+    const bundleDir = initTempBundle(sb, 'max-neighbors-cli-bundle');
+
+    writeRel(
+      bundleDir,
+      'wiki/hub-node.md',
+      `---
+type: method
+title: CapProbe 核心节点
+status: active
+authority: human
+---
+
+# CapProbe 核心节点
+`,
+    );
+
+    const indexLines = ['- [hub-node](wiki/hub-node.md)'];
+    for (let i = 1; i <= 8; i += 1) {
+      const rel = `wiki/nb-${String(i).padStart(2, '0')}.md`;
+      indexLines.push(`- [nb-${i}](${rel})`);
+      writeRel(
+        bundleDir,
+        rel,
+        `---
+type: recipe
+title: 邻居节点 ${i}
+status: active
+authority: synthesized
+---
+
+# 邻居节点 ${i}
+
+指向：[核心节点](hub-node.md)
+`,
+      );
+    }
+    writeRel(bundleDir, 'index.md', `# Index\n\n${indexLines.join('\n')}\n`);
+
+    // 1. --max-neighbors 0 -> empty neighbors, still reports neighbors_total=8 and neighbors_truncated=true
+    const cap0 = runCli(['query', 'CapProbe', '--max-neighbors', '0', '--wiki-dir', bundleDir], {
+      configPath: sb.configPath,
+    });
+    assert.equal(cap0.status, 0, cap0.stderr);
+    assert.equal(cap0.json.filters.max_neighbors, 0);
+    assert.deepEqual(cap0.json.results[0].neighbors, []);
+    assert.equal(cap0.json.results[0].neighbors_total, 8);
+    assert.equal(cap0.json.results[0].neighbors_truncated, true);
+
+    // 2. --max-neighbors 7 -> 7 of 8, truncated=true
+    const cap7 = runCli(['query', 'CapProbe', '--max-neighbors', '7', '--wiki-dir', bundleDir], {
+      configPath: sb.configPath,
+    });
+    assert.equal(cap7.status, 0, cap7.stderr);
+    assert.equal(cap7.json.filters.max_neighbors, 7);
+    assert.equal(cap7.json.results[0].neighbors.length, 7);
+    assert.equal(cap7.json.results[0].neighbors_total, 8);
+    assert.equal(cap7.json.results[0].neighbors_truncated, true);
+
+    // 3. --max-neighbors 20 and upper bound 50 -> returns all 8, truncated=false
+    const cap20 = runCli(['query', 'CapProbe', '--max-neighbors', '20', '--wiki-dir', bundleDir], {
+      configPath: sb.configPath,
+    });
+    assert.equal(cap20.status, 0, cap20.stderr);
+    assert.equal(cap20.json.filters.max_neighbors, 20);
+    assert.equal(cap20.json.results[0].neighbors.length, 8);
+    assert.equal(cap20.json.results[0].neighbors_total, 8);
+    assert.equal(cap20.json.results[0].neighbors_truncated, false);
+
+    const cap50 = runCli(['query', 'CapProbe', '--max-neighbors', '50', '--wiki-dir', bundleDir], {
+      configPath: sb.configPath,
+    });
+    assert.equal(cap50.status, 0, cap50.stderr);
+    assert.equal(cap50.json.filters.max_neighbors, 50);
+    assert.equal(cap50.json.results[0].neighbors.length, 8);
+    assert.equal(cap50.json.results[0].neighbors_truncated, false);
+
+    // 4. Invalid --max-neighbors values exit 2 with non-empty stderr diagnostic
+    const invalidCalls = [
+      ['query', 'CapProbe', '--max-neighbors=-1', '--wiki-dir', bundleDir],
+      ['query', 'CapProbe', '--max-neighbors', '-1', '--wiki-dir', bundleDir],
+      ['query', 'CapProbe', '--max-neighbors', '51', '--wiki-dir', bundleDir],
+      ['query', 'CapProbe', '--max-neighbors', 'abc', '--wiki-dir', bundleDir],
+      ['query', 'CapProbe', '--max-neighbors', '2.5', '--wiki-dir', bundleDir],
+      ['query', 'CapProbe', '--max-neighbors=', '--wiki-dir', bundleDir],
+      ['query', 'CapProbe', '--max-neighbors', '', '--wiki-dir', bundleDir],
+      ['query', 'CapProbe', '--wiki-dir', bundleDir, '--max-neighbors'],
+    ];
+    for (const args of invalidCalls) {
+      const bad = runCli(args, { configPath: sb.configPath });
+      assert.equal(bad.status, 2, `Expected exit 2 for [${args.join(' ')}], got ${bad.status} (stdout=${bad.stdout})`);
+      assert.ok(bad.stderr.trim().length > 0, `Expected non-empty stderr for [${args.join(' ')}]`);
+    }
+
+    // 5. query --help documents --max-neighbors
+    const helpRes = runCli(['query', '--help'], { configPath: sb.configPath });
+    assert.equal(helpRes.status, 0, helpRes.stderr);
+    assert.match(helpRes.stdout, /--max-neighbors/);
+  } finally {
+    sb.cleanup();
+  }
+});
+
+test('v1.2 neighbor domain alignment on universal origin prioritizes universal peers and active --domain matches over unrelated categories', () => {
+  const sb = makeSandbox();
+  try {
+    const bundleDir = initTempBundle(sb, 'univ-neighbor-align-bundle');
+
+    writeRel(
+      bundleDir,
+      'wiki/univ-hub.md',
+      `---
+type: method
+title: AlignProbe 通用破题框架
+status: active
+authority: human
+---
+
+# AlignProbe 通用破题框架
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/z-univ-recipe.md',
+      `---
+type: recipe
+title: 通用叙事配方
+status: active
+authority: synthesized
+---
+
+# 通用叙事配方
+
+引用：[通用破题框架](univ-hub.md)
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/z-cat-outdoor.md',
+      `---
+type: category
+domain: [运动户外]
+title: 运动户外落地页
+status: active
+authority: synthesized
+---
+
+# 运动户外落地页
+
+引用：[通用破题框架](univ-hub.md)
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/aa-cat-beauty.md',
+      `---
+type: category
+domain: [美妆护肤]
+title: 美妆护肤落地页
+status: active
+authority: human
+---
+
+# 美妆护肤落地页
+
+引用：[通用破题框架](univ-hub.md)
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'wiki/ab-cat-appliance.md',
+      `---
+type: category
+domain: [大家电]
+title: 大家电落地页
+status: active
+authority: human
+---
+
+# 大家电落地页
+
+引用：[通用破题框架](univ-hub.md)
+`,
+    );
+
+    writeRel(
+      bundleDir,
+      'index.md',
+      `# Index
+
+- [univ-hub](wiki/univ-hub.md)
+- [z-univ-recipe](wiki/z-univ-recipe.md)
+- [z-cat-outdoor](wiki/z-cat-outdoor.md)
+- [aa-cat-beauty](wiki/aa-cat-beauty.md)
+- [ab-cat-appliance](wiki/ab-cat-appliance.md)
+`,
+    );
+
+    // Without --domain, universal neighbor z-univ-recipe (synthesized) beats human category neighbors aa-cat-beauty / ab-cat-appliance
+    const noDom = runCli(
+      ['query', 'AlignProbe', '--max-neighbors', '2', '--wiki-dir', bundleDir],
+      { configPath: sb.configPath },
+    );
+    assert.equal(noDom.status, 0, noDom.stderr);
+    assert.deepEqual(
+      noDom.json.results[0].neighbors.map((n) => n.rel_path),
+      ['wiki/z-univ-recipe.md', 'wiki/aa-cat-beauty.md'],
+    );
+
+    // With --domain 运动户外, z-cat-outdoor (synthesized, domain-aligned) beats human unrelated categories aa-cat-beauty / ab-cat-appliance
+    const withDom = runCli(
+      ['query', 'AlignProbe', '--domain', '运动户外', '--max-neighbors', '2', '--wiki-dir', bundleDir],
+      { configPath: sb.configPath },
+    );
+    assert.equal(withDom.status, 0, withDom.stderr);
+    assert.deepEqual(
+      withDom.json.results[0].neighbors.map((n) => n.rel_path),
+      ['wiki/z-cat-outdoor.md', 'wiki/z-univ-recipe.md'],
+    );
   } finally {
     sb.cleanup();
   }

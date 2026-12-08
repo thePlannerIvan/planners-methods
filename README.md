@@ -21,11 +21,11 @@
   → 1. scan / extract 降噪提取：屏蔽媒体缓存与未下载云占位符，Wiki-blind 独立解码单项目底稿（cases/）
   → 2. 5 颗种子活图谱（wiki/）：去项目化蒸馏为 method / recipe / expression / platform / category 互链活页
   → 3. 人机共创与权威锁（authority: human）：亲验判断受锁保护严禁静默覆写，超期或遇实战反例主动共审升维
-  → 4. 离线浏览页（wiki-viewer.html）& 实战调用：零外链单文件全景查阅，写方案时供 proposal / bypage 自动带标召回
+  → 4. 离线浏览页（wiki-viewer.html）& 目录先路由调用：零外链单文件全景查阅，写方案时供 proposal / bypage 优先通览目录挑页直读
 ```
 
 - **引擎与私有知识包彻底解耦**：知识包是 100% 纯净无私有锚点的标准 Markdown（随时用 Obsidian / Typora / `planners-note` 直接打开修改），通过 `--wiki-dir` → `PLANNERS_METHODS_DIR` → `~/.config/planners-methods/config.json` 三层优先级自动发现挂载。
-- **两层硬分离 + 诚实样本底数**：单项目与单品牌专属经验严格封存在 `cases/`，`wiki/` 止步于 `category` 与 `platform`；不造主观数字 `confidence`，直接以 `sources` 真实案例数呈现 `1案样本` / `N案验证`，默认开放带标检索保留跨品类启发（并支持 `--domain` 按需收敛）。
+- **两层硬分离 + 目录先路由（Catalog-First）**：单项目与单品牌专属经验严格封存在 `cases/`，`wiki/` 止步于 `category`（恪守一核心品类一页）与 `platform`；不造主观数字 `confidence`，直接以 `sources` 真实案例数呈现 `1案样本` / `N案验证`。消费时优先通过 `list`（或 `index.md`）一眼挑出 3–5 篇活页直读全文，彻底规避全文分词误导，并保留带领域/标签准入与 Top 5 邻居收敛的 `query` 作辅助查词。
 - **人类权威锁 + 过期鲜度共审**：模型自动蒸馏的初稿标为 `authority: synthesized` 可持续合并改写；经你亲验确认的活页升格为 `authority: human`，严禁任何自动流程静默覆写。同时承认平台与市场会变，到期或遭遇新反例时由门禁主动列队提醒人机拍板：刷新有效、修订升级或双索引退场。
 
 ---
@@ -64,7 +64,7 @@ npx skills add https://github.com/thePlannerIvan/planners-methods --skill planne
 1. **初始化并绑定你的私有知识包**：为自己选定一个独立本地目录（例如 `~/my-methods-wiki`），运行初始化命令建好 `cases/` + `wiki/` + `inbox/` + 双索引骨架并绑定为当前活动库，可顺带登记历史项目根目录。
 2. **把历史方案目录交给 AI 扫描提炼**：让 AI 先做云盘安全降噪盘点（自动屏蔽音视频与缓存，跳过未下载云占位符），按 `process-rich` / `deliverable-led` / `notes-only` 分流精读，先独立解码 `cases/` 再去项目化蒸馏初版 5 种子活图谱。
 3. **打开离线 `wiki-viewer.html` 浏览并升格人类权威锁**：一键编译零外链单文件阅读页在浏览器全景审阅、搜索与看双向图谱，和 AI 讨论修正边界后，把经你认可的活页升格为受保护的 `authority: human`。
-4. **写方案时自动召回，会后用 `inbox/` 持续沉淀**：日常破题或使用 `planners-proposal` / `planners-bypage` 时自动开放带标检索方法与误用红线；实战中发现新变体或反例，随手投入 `inbox/`，定期集中吸收与复审过期页。
+4. **写方案时目录先路由调用，会后用 `inbox/` 持续沉淀**：日常破题或使用 `planners-proposal` / `planners-bypage` 时优先拉取目录卡片挑选 3–5 篇相关方法与误用红线直读；实战中发现新变体或反例，随手投入 `inbox/`，定期集中吸收与复审过期页。
 
 ### 装完怎么对 AI 开口？（直接复制）
 
@@ -151,14 +151,18 @@ node scripts/methods.mjs config --text
 node scripts/methods.mjs scan --only-pending --text
 node scripts/methods.mjs extract path/to/deck.pptx --text
 
-# 3. 开放带标多跳图谱检索（可加 --type / --domain / --applies-to / --hops / --optional）
+# 3. 目录先路由主入口（Catalog-First，可加 --type / --domain / --applies-to / --optional）
+node scripts/methods.mjs list --wiki-dir examples/starter-bundle --text
+node scripts/methods.mjs list --applies-to bypage --optional --text
+
+# 4. 辅助定向查词与多跳追溯（场域页启用标题/别名/领域/标签准入，默认返回前 5 条 1 跳邻居）
 node scripts/methods.mjs query "品类升级" --wiki-dir examples/starter-bundle --text
 node scripts/methods.mjs query "种草" --domain 小红书 --wiki-dir examples/starter-bundle --text
 
-# 4. 运行统一确定性门禁体检（硬错退 1；软治理输出过期人类权威页队列 human_review_due 等）
+# 5. 运行统一确定性门禁体检（硬错退 1；软治理含过期人类权威页 human_review_due 与体量软提示 catalog_bloat_hint）
 node scripts/methods.mjs check --text
 
-# 5. 编译零网络外链、自适应暗色主题的单文件离线阅读页（默认输出 <wiki-dir>/wiki-viewer.html）
+# 6. 编译零网络外链、自适应暗色主题的单文件离线阅读页（默认输出 <wiki-dir>/wiki-viewer.html）
 node scripts/methods.mjs render --text
 
 # 查看完整帮助与子命令选项
@@ -176,8 +180,8 @@ planners-methods/
 ├── references/
 │   └── schema-and-extraction.md         # OKF+Karpathy 契约、5 种子页型、六大领词、分流启发式与共审规程
 ├── scripts/
-│   ├── methods.mjs                      # 统一单入口 CLI（init/use/config/scan/extract/query/check/render）
-│   └── lib/                             # bundle / config / check / query / scan / render 零依赖实现
+│   ├── methods.mjs                      # 统一单入口 CLI（init/use/config/scan/extract/list/query/check/render）
+│   └── lib/                             # bundle / config / check / list / query / scan / render 零依赖实现
 ├── assets/
 │   ├── workbench-tokens.css             # 统一工作台视觉令牌（支持双宿主暗色主题）
 │   ├── viewer.css                       # 离线阅读页样式
@@ -185,7 +189,7 @@ planners-methods/
 ├── examples/
 │   └── starter-bundle/                  # 完全脱敏教学知识包（1 案例 + 3 互链活页 + 1 收件便签）
 ├── evals/                               # 全黑盒回归与文档卫生测试套件（run-all.mjs）
-├── docs/adr/                            # 架构决策记录（ADR 0001..0002）
+├── docs/adr/                            # 架构决策记录（ADR 0001..0003）
 ├── agents/openai.yaml                   # Agent 元信息清单
 ├── LICENSE                              # AGPL-3.0-only
 ├── NOTICE                               # 来源与署名边界说明
@@ -231,4 +235,4 @@ Planner's Desk 开源商业策略与内容工作流套件：
 
 ## English Summary
 
-Planners Methods is an open-source, zero-dependency working-method wiki engine inspired by Karpathy's LLM Wiki workflow and Google OKF's minimal bundle conventions. It cleanly separates the public engine from your private Markdown Knowledge Bundle, distills historical projects into 5 orthogonal seed types (`method`, `recipe`, `expression`, `platform`, `category`) governed by 6 Leading Words, protects human-verified craft via Authority Lock with staleness co-review, provides open labeled multi-hop querying for downstream proposal workflows, and compiles a self-contained zero-external-link offline HTML viewer.
+Planners Methods is an open-source, zero-dependency working-method wiki engine inspired by Karpathy's LLM Wiki workflow and Google OKF's minimal bundle conventions. It cleanly separates the public engine from your private Markdown Knowledge Bundle, distills historical projects into 5 orthogonal seed types (`method`, `recipe`, `expression`, `platform`, `category`) governed by 6 Leading Words, protects human-verified craft via Authority Lock with staleness co-review, provides Catalog-First routing (`list`) alongside domain-gated multi-hop `query` for downstream proposal workflows, and compiles a self-contained zero-external-link offline HTML viewer.

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import {
+  DOMAIN_SCOPED_TYPES,
   isRetiredStatus,
   isValidIsoDate,
   loadBundle,
@@ -11,6 +12,7 @@ import {
 } from './bundle.mjs';
 
 const OVERSIZED_LINE_LIMIT = 180;
+const ACTIVE_WIKI_SOFT_LIMIT = 100;
 
 function isValidLocalBundleFile(bundleRoot, href) {
   const norm = posix.normalize(href);
@@ -18,7 +20,10 @@ function isValidLocalBundleFile(bundleRoot, href) {
   return existsSync(resolve(bundleRoot, norm));
 }
 
-export function checkBundle(wikiDir, { today = new Date().toISOString().slice(0, 10) } = {}) {
+export function checkBundle(
+  wikiDir,
+  { today = new Date().toISOString().slice(0, 10) } = {},
+) {
   const bundle = loadBundle(wikiDir);
   const errors = [];
   const warnings = [];
@@ -268,7 +273,7 @@ export function checkBundle(wikiDir, { today = new Date().toISOString().slice(0,
 
     if (page.layer !== 'wiki') continue;
 
-    if ((page.type === 'platform' || page.type === 'category') && page.domain.length === 0) {
+    if (DOMAIN_SCOPED_TYPES.has(page.type) && page.domain.length === 0) {
       warnings.push({
         code: 'missing_domain',
         file: page.relPath,
@@ -344,14 +349,26 @@ export function checkBundle(wikiDir, { today = new Date().toISOString().slice(0,
     });
   }
 
+  const activeWikiPages = bundle.wikiPages.filter((p) => p.status === 'active' || p.status === 'draft').length;
+  const archivedWikiPages = bundle.wikiPages.filter((p) => isRetiredStatus(p.status)).length;
+  if (activeWikiPages > ACTIVE_WIKI_SOFT_LIMIT) {
+    warnings.push({
+      code: 'catalog_bloat_hint',
+      file: 'index.md',
+      active_wiki_pages: activeWikiPages,
+      threshold: ACTIVE_WIKI_SOFT_LIMIT,
+      message: `现行活方法页数量偏高（${activeWikiPages} > ${ACTIVE_WIKI_SOFT_LIMIT}），建议优先对同族方法或配方执行归并升维，并将已过时或被替代页面通过双索引迁入 archive-index.md 退场，以维持「目录先路由」的高信噪比`,
+    });
+  }
+
   return {
     ok: errors.length === 0,
     wiki_dir: bundle.wikiDir,
     checked_at: today,
     stats: {
       wiki_pages: bundle.wikiPages.length,
-      active_wiki_pages: bundle.wikiPages.filter((p) => p.status === 'active' || p.status === 'draft').length,
-      archived_wiki_pages: bundle.wikiPages.filter((p) => isRetiredStatus(p.status)).length,
+      active_wiki_pages: activeWikiPages,
+      archived_wiki_pages: archivedWikiPages,
       case_pages: bundle.casePages.length,
       inbox_items: bundle.inbox.length,
       hard_errors: errors.length,

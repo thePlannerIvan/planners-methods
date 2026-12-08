@@ -1,4 +1,14 @@
-import { isRetiredStatus, isValidIsoDate, normalizeCaseSource } from './bundle.mjs';
+import {
+  DOMAIN_SCOPED_TYPES,
+  domainsOverlap,
+  evaluateFreshness,
+  formatPageBadges,
+  isRetiredStatus,
+  isUniversalPage,
+  isValidIsoDate,
+  matchesDomainFilter,
+  normalizeCaseSource,
+} from './bundle.mjs';
 
 const STOPWORDS = new Set([
   '如何', '怎么', '怎样', '什么', '需要', '可以', '一个', '我们', '进行', '通过', '找到', '关于', '这个', '那个',
@@ -82,8 +92,6 @@ export function tokenizeQuery(query) {
   if (filtered.length > 0) return filtered;
   return [...new Set(chunks)];
 }
-
-const DOMAIN_SCOPED_TYPES = new Set(['platform', 'category']);
 
 const METADATA_WEIGHTS = {
   title: 5,
@@ -197,41 +205,31 @@ function scorePage(page, terms) {
   };
 }
 
-export function evaluateFreshness(page, today) {
-  if (isRetiredStatus(page.status)) {
-    return {
-      stale: false,
-      needs_human_review: false,
-      freshness_note: null,
-    };
-  }
-
-  const stale = isValidIsoDate(page.staleAfter) && page.staleAfter < today;
-  if (!stale) {
-    return {
-      stale: false,
-      needs_human_review: false,
-      freshness_note: null,
-    };
-  }
-
-  const needsHumanReview = page.authority === 'human';
-  const freshnessNote = needsHumanReview
-    ? `人类权威页已超期（stale_after: ${page.staleAfter}），引用前请主动与实践者复审讨论，确认刷新日期、修订或退场。`
-    : `页面已超期（stale_after: ${page.staleAfter}），建议结合近期实战核验或更新。`;
-
-  return {
-    stale: true,
-    needs_human_review: needsHumanReview,
-    freshness_note: freshnessNote,
-  };
+function relationSortRank(relation) {
+  if (relation === 'source_case' || relation === 'links_to') return 0;
+  return 1;
 }
 
-function expandNeighbors(bundle, startRelPath, maxHops, { includeCases, includeArchived, today }) {
-  if (maxHops <= 0) return [];
+function neighborDomainAlignmentRank(originPage, targetPage, domainLowerList) {
+  if (isUniversalPage(targetPage)) return 0;
+  if (domainsOverlap(originPage?.domain, targetPage.domain)) return 0;
+  if (domainLowerList?.length > 0 && domainsOverlap(domainLowerList, targetPage.domain)) return 0;
+  return 1;
+}
+
+function expandNeighbors(
+  bundle,
+  startRelPath,
+  maxHops,
+  { includeCases, includeArchived, maxNeighbors = 5, domainLowerList = [], today },
+) {
+  if (maxHops <= 0) {
+    return { neighbors: [], total: 0, truncated: false };
+  }
+  const originPage = bundle.pageMap.get(startRelPath);
   const visited = new Set([startRelPath]);
   const queue = [{ rel: startRelPath, hop: 0 }];
-  const neighbors = [];
+  const discovered = [];
 
   while (queue.length) {
     const { rel, hop } = queue.shift();
@@ -261,42 +259,55 @@ function expandNeighbors(bundle, startRelPath, maxHops, { includeCases, includeA
 
       visited.add(edge.rel);
       const targetFreshness = evaluateFreshness(target, today);
-      neighbors.push({
-        hop: hop + 1,
-        relation: edge.relation,
-        concept_id: target.conceptId,
-        title: target.title,
-        type: target.type,
-        domain: target.domain || [],
-        source_count: target.sourceCount ?? (target.sources || []).length,
-        status: target.status,
-        authority: target.authority,
-        stale: targetFreshness.stale,
-        needs_human_review: targetFreshness.needs_human_review,
-        rel_path: target.relPath,
-        abs_path: target.absPath,
-        summary: target.summary,
+      discovered.push({
+        domainAlignRank: neighborDomainAlignmentRank(originPage, target, domainLowerList),
+        item: {
+          hop: hop + 1,
+          relation: edge.relation,
+          concept_id: target.conceptId,
+          title: target.title,
+          type: target.type,
+          domain: target.domain || [],
+          source_count: target.sourceCount ?? (target.sources || []).length,
+          status: target.status,
+          authority: target.authority,
+          stale: targetFreshness.stale,
+          needs_human_review: targetFreshness.needs_human_review,
+          rel_path: target.relPath,
+          abs_path: target.absPath,
+          summary: target.summary,
+        },
       });
       queue.push({ rel: edge.rel, hop: hop + 1 });
     }
   }
-  return neighbors;
+
+  discovered.sort(
+    (a, b) =>
+      a.item.hop - b.item.hop
+      || relationSortRank(a.item.relation) - relationSortRank(b.item.relation)
+      || a.domainAlignRank - b.domainAlignRank
+      || (a.item.authority === 'human' ? 0 : 1) - (b.item.authority === 'human' ? 0 : 1)
+      || a.item.rel_path.localeCompare(b.item.rel_path),
+  );
+
+  const total = discovered.length;
+  const neighbors = discovered.slice(0, maxNeighbors).map((entry) => entry.item);
+  return {
+    neighbors,
+    total,
+    truncated: total > neighbors.length,
+  };
 }
 
-function isUniversalPage(page) {
-  const doms = page.domain || [];
-  return doms.length === 0 && !DOMAIN_SCOPED_TYPES.has(String(page.type || '').toLowerCase());
-}
-
-function matchesDomainFilter(page, domainLowerList) {
-  if (!domainLowerList || domainLowerList.length === 0) return true;
-  if (isUniversalPage(page)) return true;
-  const doms = page.domain || [];
-  if (doms.length === 0) return false;
-  return doms.some((d) => {
-    const dl = String(d).toLowerCase();
-    return domainLowerList.some((req) => dl === req || dl.includes(req) || req.includes(dl));
-  });
+function passesDomainAdmissionGate(page, terms) {
+  const identityFields = [
+    String(page.title || '').toLowerCase(),
+    (page.aliases || []).join(' ').toLowerCase(),
+    (page.domain || []).join(' ').toLowerCase(),
+    (page.tags || []).join(' ').toLowerCase(),
+  ];
+  return terms.some((term) => identityFields.some((text) => countTermOccurrences(text, term) > 0));
 }
 
 function statusSortRank(status) {
@@ -313,6 +324,7 @@ export function queryBundle(
     domain = null,
     appliesTo = null,
     hops = 1,
+    maxNeighbors = 5,
     includeCases = false,
     includeArchived = false,
     limit = 6,
@@ -335,6 +347,9 @@ export function queryBundle(
   if (!Number.isInteger(hops) || hops < 0 || hops > 2) {
     throw new Error('--hops 必须是 0、1 或 2');
   }
+  if (!Number.isInteger(maxNeighbors) || maxNeighbors < 0 || maxNeighbors > 50) {
+    throw new Error('--max-neighbors 必须是 0 到 50 之间的整数');
+  }
   if (!isValidIsoDate(today)) {
     throw new Error(`--today / PLANNERS_METHODS_TODAY 必须是合法的 YYYY-MM-DD 日期，收到：${today}`);
   }
@@ -353,6 +368,15 @@ export function queryBundle(
       if (typeLower && String(page.type || '').toLowerCase() !== typeLower) continue;
       if (appliesToLower && !page.appliesTo.some((tag) => tag.toLowerCase() === appliesToLower)) continue;
       if (domainLowerList.length > 0 && !matchesDomainFilter(page, domainLowerList)) continue;
+      if (
+        terms.length > 0
+        && domainLowerList.length === 0
+        && page.layer !== 'cases'
+        && DOMAIN_SCOPED_TYPES.has(String(page.type || '').toLowerCase())
+        && !passesDomainAdmissionGate(page, terms)
+      ) {
+        continue;
+      }
 
       let match = { score: 1, matched_terms: [], matched_fields: [] };
       if (terms.length > 0) {
@@ -361,6 +385,13 @@ export function queryBundle(
       }
 
       const freshness = evaluateFreshness(page, today);
+      const neighborExpansion = expandNeighbors(bundle, page.relPath, hops, {
+        includeCases,
+        includeArchived,
+        maxNeighbors,
+        domainLowerList,
+        today,
+      });
 
       results.push({
         concept_id: page.conceptId,
@@ -385,7 +416,9 @@ export function queryBundle(
         rel_path: page.relPath,
         abs_path: page.absPath,
         ...match,
-        neighbors: expandNeighbors(bundle, page.relPath, hops, { includeCases, includeArchived, today }),
+        neighbors: neighborExpansion.neighbors,
+        neighbors_total: neighborExpansion.total,
+        neighbors_truncated: neighborExpansion.truncated,
       });
     }
   }
@@ -412,6 +445,7 @@ export function queryBundle(
       domain: domainFilters,
       applies_to: appliesToFilter || null,
       hops,
+      max_neighbors: maxNeighbors,
       include_cases: includeCases,
       include_archived: includeArchived,
     },
@@ -443,6 +477,7 @@ export function formatQueryText(r) {
   if (r.filters?.domain && r.filters.domain.length > 0) activeFilters.push(`domain=${r.filters.domain.join(',')}`);
   if (r.filters?.applies_to) activeFilters.push(`applies_to=${r.filters.applies_to}`);
   if (r.filters) activeFilters.push(`hops=${r.filters.hops}`);
+  if (r.filters?.max_neighbors != null) activeFilters.push(`max_neighbors=${r.filters.max_neighbors}`);
   if (r.filters?.include_cases) activeFilters.push('include_cases=true');
   if (r.filters?.include_archived) activeFilters.push('include_archived=true');
   if (activeFilters.length > 0) {
@@ -455,18 +490,7 @@ export function formatQueryText(r) {
   }
 
   for (const item of r.results) {
-    const typeLabel = item.type || 'untyped';
-    const scopeBadge = item.domain && item.domain.length > 0
-      ? `${typeLabel} · ${item.domain.join('/')}`
-      : typeLabel;
-    const badges = [scopeBadge, item.authority, item.status];
-    const sourceCount = Number(item.source_count ?? (item.sources ? item.sources.length : 0));
-    if (sourceCount >= 2) badges.push(`${sourceCount}案验证`);
-    else if (sourceCount === 1) badges.push('1案样本');
-    if (item.needs_human_review) badges.push('NEEDS_HUMAN_REVIEW');
-    if (item.stale) badges.push('STALE');
-
-    lines.push(`- [${badges.join(' | ')}] ${item.title} (${item.rel_path}, score=${item.score})`);
+    lines.push(`- ${formatPageBadges(item)} ${item.title} (${item.rel_path}, score=${item.score})`);
     if (item.freshness_note) {
       lines.push(`  鲜度提示: ${item.freshness_note}`);
     }
@@ -487,7 +511,10 @@ export function formatQueryText(r) {
           return `[hop${n.hop}|${n.relation}] ${n.title}${domMark} (${n.rel_path})${staleMark}`;
         })
         .join('; ');
-      lines.push(`  关联邻居: ${nbSummary}`);
+      const truncNote = item.neighbors_truncated
+        ? ` （仅显示前 ${item.neighbors.length}/${item.neighbors_total} 条，可用 --max-neighbors 展开）`
+        : '';
+      lines.push(`  关联邻居: ${nbSummary}${truncNote}`);
     }
   }
 

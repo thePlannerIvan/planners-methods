@@ -1179,3 +1179,119 @@ sources:
     sb.cleanup();
   }
 });
+
+test('check emits non-blocking catalog_bloat_hint warning when active_wiki_pages > 100 (excluding retired pages) and still exits 0', () => {
+  const sb = makeSandbox();
+  try {
+    const bundleDir = join(sb.dir, 'bloat-threshold-bundle');
+    assert.equal(runCli(['init', bundleDir, '--name', 'Bloat Test'], { configPath: sb.configPath }).status, 0);
+
+    writeRel(
+      bundleDir,
+      'cases/case-base.md',
+      '---\ntype: case\ntitle: 基础案例\nstatus: active\nauthority: synthesized\n---\n\n# 基础案例\n',
+    );
+
+    const activeLinks = [];
+    for (let i = 1; i <= 100; i += 1) {
+      const id = String(i).padStart(3, '0');
+      const nextId = String(i === 100 ? 1 : i + 1).padStart(3, '0');
+      writeRel(
+        bundleDir,
+        `wiki/m-${id}.md`,
+        `---
+type: method
+title: 方法 ${id}
+status: ${i % 2 === 0 ? 'draft' : 'active'}
+authority: synthesized
+sources:
+  - cases/case-base.md
+---
+
+# 方法 ${id}
+
+关联：[方法 ${nextId}](m-${nextId}.md)
+`,
+      );
+      activeLinks.push(`- [方法 ${id}](wiki/m-${id}.md)`);
+    }
+
+    const archivedLinks = [];
+    for (let j = 1; j <= 3; j += 1) {
+      writeRel(
+        bundleDir,
+        `wiki/old-${j}.md`,
+        `---
+type: method
+title: 已退场旧法 ${j}
+status: ${j === 1 ? 'superseded' : 'archived'}
+authority: synthesized
+sources:
+  - cases/case-base.md
+---
+
+# 已退场旧法 ${j}
+`,
+      );
+      archivedLinks.push(`- [已退场旧法 ${j}](wiki/old-${j}.md)`);
+    }
+
+    writeRel(bundleDir, 'index.md', `# Index\n\n${activeLinks.join('\n')}\n`);
+    writeRel(bundleDir, 'archive-index.md', `# Archive Index\n\n${archivedLinks.join('\n')}\n`);
+
+    // 1. Exactly 100 active/draft wiki pages (+ 3 retired pages = 103 total): must NOT trigger catalog_bloat_hint
+    const atLimit = runCli(['check', '--wiki-dir', bundleDir], { configPath: sb.configPath });
+    assert.equal(atLimit.status, 0, atLimit.stdout + atLimit.stderr);
+    assert.equal(atLimit.json?.ok, true);
+    assert.deepEqual(atLimit.json?.errors, []);
+    assert.equal(atLimit.json?.stats?.active_wiki_pages, 100);
+    assert.equal(atLimit.json?.stats?.archived_wiki_pages, 3);
+    assert.equal(
+      (atLimit.json?.warnings || []).some((w) => w.code === 'catalog_bloat_hint'),
+      false,
+      'Exactly 100 active wiki pages (plus retired pages) must not trigger catalog_bloat_hint',
+    );
+
+    // 2. Add 101st active wiki page -> MUST emit non-blocking catalog_bloat_hint warning with exit 0
+    writeRel(
+      bundleDir,
+      'wiki/m-101.md',
+      `---
+type: method
+title: 方法 101
+status: active
+authority: synthesized
+sources:
+  - cases/case-base.md
+---
+
+# 方法 101
+
+关联：[方法 001](m-001.md)
+`,
+    );
+    activeLinks.push('- [方法 101](wiki/m-101.md)');
+    writeRel(bundleDir, 'index.md', `# Index\n\n${activeLinks.join('\n')}\n`);
+
+    const overLimit = runCli(['check', '--wiki-dir', bundleDir], { configPath: sb.configPath });
+    assert.equal(overLimit.status, 0, `catalog_bloat_hint must never fail exit code; stderr=${overLimit.stderr}`);
+    assert.equal(overLimit.json?.ok, true);
+    assert.deepEqual(overLimit.json?.errors, []);
+    assert.equal(overLimit.json?.stats?.active_wiki_pages, 101);
+
+    const bloatWarnings = (overLimit.json?.warnings || []).filter((w) => w.code === 'catalog_bloat_hint');
+    assert.equal(bloatWarnings.length, 1, `Expected 1 catalog_bloat_hint warning, got: ${JSON.stringify(overLimit.json?.warnings)}`);
+    assert.equal(bloatWarnings[0].active_wiki_pages, 101);
+    assert.equal(bloatWarnings[0].threshold, 100);
+    assert.match(bloatWarnings[0].message, /归并|升维/);
+    assert.match(bloatWarnings[0].message, /退场|archive-index/);
+
+    // 3. --text surfaces catalog_bloat_hint cleanly while still reporting PASS
+    const overText = runCli(['check', '--wiki-dir', bundleDir, '--text'], { configPath: sb.configPath });
+    assert.equal(overText.status, 0, overText.stderr);
+    assert.match(overText.stdout, /^PASS /);
+    assert.match(overText.stdout, /catalog_bloat_hint/);
+  } finally {
+    sb.cleanup();
+  }
+});

@@ -92,7 +92,7 @@ test('SKILL.md frontmatter is Model-invoked, sharp, and covers canonical attribu
   assert.ok(body.includes('阿祖不看 TVC · [demyth.info](https://demyth.info)'), 'SKILL.md must include canonical attribution');
   assert.ok(body.includes('`Lawyif@163.com`'), 'SKILL.md must include canonical email');
 
-  // Required sections, practitioner scope, non-linear 5 branches, Authority Lock + staleness review, 6 Leading Words, progressive disclosure
+  // Required sections, practitioner scope, non-linear 5 branches, Catalog-First routing, Authority Lock + staleness review, 6 Leading Words, progressive disclosure
   for (const required of [
     '目标与判据',
     '平台运营',
@@ -105,6 +105,13 @@ test('SKILL.md frontmatter is Model-invoked, sharp, and covers canonical attribu
     'Discuss & Lock',
     'Evolve & Prune',
     'Check & Render',
+    '目录先路由',
+    'Catalog-First',
+    '`list`',
+    'index.md',
+    '3–5',
+    '辅助',
+    'catalog_bloat_hint',
     'authority: human',
     'stale_human_page',
     'human_review_due',
@@ -123,6 +130,16 @@ test('SKILL.md frontmatter is Model-invoked, sharp, and covers canonical attribu
   ]) {
     assert.ok(body.includes(required), `SKILL.md must cover "${required}"`);
   }
+
+  // Catalog-First is the single primary routing path with zero artificial 150-page if/else split
+  assert.ok(
+    !/(?:150\s*页|超过\s*150|[><]=?\s*150)/.test(body),
+    'SKILL.md must NOT introduce an artificial 150-page if/else routing threshold',
+  );
+  // Tools table must list `list` before `query` as the primary routing command
+  const listRowIdx = body.indexOf('| `list`');
+  const queryRowIdx = body.indexOf('| `query');
+  assert.ok(listRowIdx !== -1 && queryRowIdx !== -1 && listRowIdx < queryRowIdx, 'SKILL.md Tools table must present `list` as the primary routing command before auxiliary `query`');
 
   // Deprecation sweep: zero legacy retired identifiers
   const retiredTokens = [
@@ -161,15 +178,21 @@ test('README.md and references/schema-and-extraction.md cover open-source quicks
   assert.ok(existsSync(readmePath), 'README.md must exist');
   assert.ok(existsSync(refPath), 'references/schema-and-extraction.md must exist');
 
+  const pkg = JSON.parse(readFileSync(join(SKILL_ROOT, 'package.json'), 'utf8'));
+  assert.equal(pkg.version, '1.2.0', 'package.json version must be bumped to 1.2.0');
+
   const readme = readFileSync(readmePath, 'utf8');
   for (const required of [
     'AGPL-3.0',
     'npx skills add https://github.com/thePlannerIvan/planners-methods --skill planners-methods',
     'scripts/methods.mjs init',
     'scripts/methods.mjs scan',
+    'scripts/methods.mjs list',
     'scripts/methods.mjs query',
     'scripts/methods.mjs check',
     'scripts/methods.mjs render',
+    '目录先路由',
+    'Catalog-First',
     'Karpathy',
     'OKF',
     '阿祖不看 TVC · demyth.info',
@@ -222,20 +245,42 @@ test('README.md and references/schema-and-extraction.md cover open-source quicks
     'fabricated_claim',
     'coverage_gap',
     'retrieval_failure',
+    '目录先路由',
+    'Catalog-First',
+    'scripts/methods.mjs list',
+    '--max-neighbors',
+    'catalog_bloat_hint',
+    '商业/广告策略师专业语域',
+    '业内常规用词',
+    '一核心品类一页',
+    '1案样本',
+    '样本边界',
     ...STARTER_TYPES,
   ]) {
     assert.ok(ref.includes(required), `references/schema-and-extraction.md missing "${required}"`);
   }
+  assert.ok(
+    ref.includes('生造') && ref.includes('口语'),
+    'references/schema-and-extraction.md must explicitly prohibit coined compound buzzwords and casual slang',
+  );
+  assert.ok(
+    !/(?:150\s*页|超过\s*150|[><]=?\s*150)/.test(ref),
+    'references/schema-and-extraction.md must NOT introduce an artificial 150-page if/else routing threshold',
+  );
 
-  // GLOSSARY.md & ADR-0002 alignment
+  // GLOSSARY.md & ADR-0002 / ADR-0003 alignment
   const glossary = readFileSync(join(SKILL_ROOT, 'GLOSSARY.md'), 'utf8');
-  for (const term of ['类型种子', '方法（Method）', '叙事配方（Recipe）', '页面表达（Expression）', '领域作用域（Domain）']) {
+  for (const term of ['类型种子', '方法（Method）', '叙事配方（Recipe）', '页面表达（Expression）', '领域作用域（Domain）', '一核心品类一页', '目录先路由']) {
     assert.ok(glossary.includes(term), `GLOSSARY.md missing "${term}"`);
   }
   assert.ok(
     existsSync(join(SKILL_ROOT, 'docs', 'adr', '0002-five-seed-types-leading-words-and-open-labeled-query.md')),
     'docs/adr/0002-five-seed-types-leading-words-and-open-labeled-query.md must exist',
   );
+  const adr3Path = join(SKILL_ROOT, 'docs', 'adr', '0003-catalog-first-routing-and-domain-gated-query.md');
+  assert.ok(existsSync(adr3Path), 'docs/adr/0003-catalog-first-routing-and-domain-gated-query.md must exist');
+  const adr3 = parseFrontmatter(readFileSync(adr3Path, 'utf8'));
+  assert.equal(adr3.frontmatter?.status, 'accepted', 'ADR-0003 frontmatter status must be accepted');
 });
 
 test('All local Markdown links in active docs resolve strictly inside planners-methods/', () => {
@@ -266,9 +311,11 @@ test('All local Markdown links in active docs resolve strictly inside planners-m
 
 test('Zero private host paths, private workspace refs, or watermark typos across active planners-methods files', () => {
   const forbiddenPatterns = [
-    ['personal host path', new RegExp('/Users/' + 'ivan', 'i')],
+    ['personal host path', new RegExp('/Users/' + '[A-Za-z0-9._-]+', 'i')],
+    ['linux home path', new RegExp('/home/' + '[A-Za-z0-9._-]+', 'i')],
     ['windows user path', /C:\\Users\\[A-Za-z0-9_-]+/i],
     ['private chief-of-staff ref', new RegExp('00-chief-of-' + 'staff')],
+    ['private commercial project dir', new RegExp('04-' + '商业项目')],
     ['private library publish script', new RegExp('publish_' + 'skills\\.py')],
     ['private workspace name', new RegExp('Codex' + 'Project')],
     ['forbidden watermark typo', new RegExp('阿祖' + '不看红绿灯')],
@@ -338,6 +385,22 @@ test('examples/starter-bundle aligns with SCHEMA.md, STARTER_TYPES, and CLI chec
     assert.ok(defaultSchema.includes(lw), `defaultSchemaMarkdown missing Leading Word "${lw}"`);
   }
   assert.ok(starterSchema.includes('stale_human_page') && starterSchema.includes('human_review_due'));
+  for (const v12Token of ['一核心品类一页', '商业/广告策略师专业语域', '业内常规用词', '目录先路由', 'list', '样本边界']) {
+    assert.ok(starterSchema.includes(v12Token), `examples/starter-bundle/SCHEMA.md missing "${v12Token}"`);
+    assert.ok(defaultSchema.includes(v12Token), `defaultSchemaMarkdown missing "${v12Token}"`);
+  }
+
+  // CLI list exits 0 on starter-bundle and returns all 3 living wiki pages
+  const listRes = spawnSync(
+    process.execPath,
+    [CLI_PATH, 'list', '--wiki-dir', STARTER_DIR],
+    { encoding: 'utf8', cwd: SKILL_ROOT },
+  );
+  assert.equal(listRes.status, 0, listRes.stdout + listRes.stderr);
+  const listReport = JSON.parse(listRes.stdout);
+  assert.equal(listReport.ok, true);
+  assert.equal(listReport.total, 3);
+  assert.equal(listReport.items.length, 3);
 
   // CLI check exits 0 on starter-bundle with zero missing_domain warnings
   const checkRes = spawnSync(
@@ -354,4 +417,56 @@ test('examples/starter-bundle aligns with SCHEMA.md, STARTER_TYPES, and CLI chec
     false,
     'examples/starter-bundle must have zero missing_domain warnings',
   );
+});
+
+test('Downstream proposal & bypage skills feature Catalog-First strong reminders before drafting without adding hard gates', (t) => {
+  const proposalDir = resolve(SKILL_ROOT, '..', 'planners-proposal');
+  const bypageDir = resolve(SKILL_ROOT, '..', 'planners-bypage');
+  const proposalSkillPath = join(proposalDir, 'SKILL.md');
+  const bypageSkillPath = join(bypageDir, 'SKILL.md');
+
+  if (!existsSync(proposalSkillPath) || !existsSync(bypageSkillPath)) {
+    t.skip('Sibling planners-proposal / planners-bypage skills not present (standalone repo layout)');
+    return;
+  }
+
+  const proposalSkill = readFileSync(proposalSkillPath, 'utf8');
+  for (const needle of [
+    '强提醒',
+    'planners-methods/scripts/methods.mjs list --applies-to proposal --optional --text',
+    '3–5',
+    '--optional',
+    '无硬门禁',
+  ]) {
+    assert.ok(proposalSkill.includes(needle), `planners-proposal/SKILL.md missing "${needle}"`);
+  }
+  const propPlaybook = proposalSkill.slice(proposalSkill.indexOf('## 执行路线'));
+  const propReminderIdx = propPlaybook.indexOf('methods.mjs list --applies-to proposal --optional --text');
+  const propDraftIdx = propPlaybook.indexOf('3. **撰写与校验 `storyline.md`**');
+  assert.ok(
+    propReminderIdx !== -1 && propDraftIdx !== -1 && propReminderIdx < propDraftIdx,
+    'planners-proposal/SKILL.md strong reminder must appear BEFORE drafting storyline.md',
+  );
+  const propValidator = readFileSync(join(proposalDir, 'scripts', 'validate-storyline-doc.mjs'), 'utf8');
+  assert.ok(!propValidator.includes('planners-methods'), 'planners-proposal validator must NOT add a hard gate on planners-methods');
+
+  const bypageSkill = readFileSync(bypageSkillPath, 'utf8');
+  for (const needle of [
+    '强提醒',
+    'planners-methods/scripts/methods.mjs list --applies-to bypage --optional --text',
+    'expression',
+    '--optional',
+    '无硬门禁',
+  ]) {
+    assert.ok(bypageSkill.includes(needle), `planners-bypage/SKILL.md missing "${needle}"`);
+  }
+  const bypagePlaybook = bypageSkill.slice(bypageSkill.indexOf('## 执行路线'));
+  const bypageReminderIdx = bypagePlaybook.indexOf('methods.mjs list --applies-to bypage --optional --text');
+  const bypageSlideCopyIdx = bypagePlaybook.indexOf('运用 `slide-copy` 展开每页内容');
+  assert.ok(
+    bypageReminderIdx !== -1 && bypageSlideCopyIdx !== -1 && bypageReminderIdx < bypageSlideCopyIdx,
+    'planners-bypage/SKILL.md strong reminder must appear BEFORE drafting slide copy',
+  );
+  const bypageCheck = readFileSync(join(bypageDir, 'scripts', 'check.mjs'), 'utf8');
+  assert.ok(!bypageCheck.includes('planners-methods'), 'planners-bypage check.mjs must NOT add a hard gate on planners-methods');
 });

@@ -2,6 +2,7 @@
 import { isValidIsoDate, loadBundle } from './lib/bundle.mjs';
 import { checkBundle, formatCheckText } from './lib/check.mjs';
 import { bindBundle, initBundle, resolveBundleDir } from './lib/config.mjs';
+import { formatListText, listBundle } from './lib/list.mjs';
 import { formatQueryText, queryBundle } from './lib/query.mjs';
 import { renderBundle } from './lib/render.mjs';
 import { extractText, scanWorkspaces } from './lib/scan.mjs';
@@ -26,7 +27,8 @@ const TOP_HELP = `planners-methods — 开源工作方法 Wiki 引擎统一 CLI
   use <dir>      绑定活动知识包并可选登记多源根
   config         查看三层知识包发现链解析状态（--wiki-dir > PLANNERS_METHODS_DIR > 本机配置）
   check          统一门禁体检（硬错误退出 1；软治理信号含过期人类权威页复审队列）
-  query          中英文多跳图谱检索（默认开放带标检索，支持 --type / --domain / --applies-to / --hops / --optional）
+  list           目录先路由主入口：紧凑列出全部现行活方法页元数据与摘要（支持 --type / --domain / --applies-to / --optional / --text）
+  query          辅助定向查词与多跳追溯（对 platform/category 启用领域/标签准入，默认返回前 5 条 1 跳邻居，支持 --type / --domain / --applies-to / --hops / --max-neighbors / --optional）
   scan           多源根云盘安全降噪盘点与增量状态计算
   extract <file> 轻量文档正文抽取（.md/.txt/.html/.pptx/.docx/.pdf）
   render         编译单文件离线阅读页
@@ -105,7 +107,8 @@ function parseArgs(argv, { flags = {}, minPositional = 0, maxPositional = Infini
 }
 
 function parsePositiveInt(raw, flagName, { min = 0, max = Infinity } = {}) {
-  const n = Number(raw);
+  const trimmed = String(raw ?? '').trim();
+  const n = /^-?\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
   if (!Number.isInteger(n) || n < min || n > max) {
     throw new CliUsageError(`--${flagName} 必须是 ${min} 到 ${max} 之间的整数，收到：${raw}`);
   }
@@ -118,6 +121,30 @@ function emit(payload, { textMode = false, formatText = null } = {}) {
   } else {
     process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
   }
+}
+
+function parseCatalogFiltersAndToday(opts) {
+  if (opts.type !== null && !opts.type.trim()) {
+    throw new CliUsageError('--type 不能为空');
+  }
+  if (opts.domain.some((d) => !d.trim())) {
+    throw new CliUsageError('--domain 不能为空');
+  }
+  if (opts['applies-to'] !== null && !opts['applies-to'].trim()) {
+    throw new CliUsageError('--applies-to 不能为空');
+  }
+  const typeFilter = opts.type ? opts.type.trim() : null;
+  const domainFilters = opts.domain.map((d) => d.trim());
+  const appliesToFilter = opts['applies-to'] ? opts['applies-to'].trim() : null;
+
+  const today = opts.today !== null
+    ? opts.today.trim()
+    : (process.env.PLANNERS_METHODS_TODAY?.trim() || new Date().toISOString().slice(0, 10));
+  if (!isValidIsoDate(today)) {
+    throw new CliUsageError(`--today / PLANNERS_METHODS_TODAY 必须是合法的 YYYY-MM-DD 日期，收到：${today}`);
+  }
+
+  return { typeFilter, domainFilters, appliesToFilter, today };
 }
 
 function resolveActiveBundle(opts, { required = false, requireExists = true } = {}) {
@@ -290,7 +317,7 @@ const COMMANDS = {
 
 对知识包执行统一确定性门禁体检：
 - 硬错误（退出 1）：核心文件缺失、缺 frontmatter/type、非法 status/authority、重复 conceptId、断链、失效 cases/ 出处、wiki/ 误放 case、双索引错位、孤儿页、重复索引链接。
-- 软治理信号（不单独导致失败）：过期项、人类权威页过期复审队列（stale_human_page / human_review_due）、platform/category 缺 domain（missing_domain）、缺出处、孤立图谱节点、超长活页（>180 行）、涌现 type 分布与单例漂移、待处理收件箱、人类权威锁计数。
+- 软治理信号（不单独导致失败）：过期项、人类权威页过期复审队列（stale_human_page / human_review_due）、platform/category 缺 domain（missing_domain）、缺出处、孤立图谱节点、超长活页（>180 行）、活跃活页体量偏高软提示（catalog_bloat_hint，>100 页）、涌现 type 分布与单例漂移、待处理收件箱、人类权威锁计数。
 
 选项:
   --wiki-dir <dir>       显式指定知识包路径
@@ -338,27 +365,111 @@ const COMMANDS = {
     },
   },
 
+  list: {
+    help: `用法: node scripts/methods.mjs list [options]
+
+「目录先路由（Catalog-First）」主入口：一次性紧凑列出全部现行活方法页（active / draft）的页型、领域作用域、标签、样本量、权威态、状态、鲜度提示与摘要，供 Agent 凭语义与标签直选 3–5 篇后再读全文。
+
+选项:
+  --type <type>          按页型过滤（核心 5 种子：method / recipe / expression / platform / category，或自定义涌现词）
+  --domain <name>        按平台或品类作用域过滤（可重复传入，支持大小写不敏感子串/精确匹配；同时保留全部通用页）
+  --applies-to <tag>     按适用下游场景过滤（如 proposal / bypage）
+  --include-archived     包含 archived / superseded 退场页面
+  --today <YYYY-MM-DD>   覆盖鲜度判定基准日期（亦可用 PLANNERS_METHODS_TODAY 环境变量）
+  --optional             未配置知识包时返回 configured: false 与空列表（退出 0）
+  --wiki-dir <dir>       显式指定知识包路径
+  --config-path <path>   指定用户配置文件路径
+  --text                 以单行紧凑文本卡片格式输出
+  --help, -h             查看本命令帮助
+`,
+    run(argv) {
+      const parsed = parseArgs(argv, {
+        flags: {
+          type: 'string',
+          domain: 'multi',
+          'applies-to': 'string',
+          'include-archived': 'boolean',
+          today: 'string',
+          optional: 'boolean',
+          'wiki-dir': 'string',
+          'config-path': 'string',
+          text: 'boolean',
+        },
+        minPositional: 0,
+        maxPositional: 0,
+      });
+      if (parsed.help) {
+        process.stdout.write(COMMANDS.list.help);
+        return 0;
+      }
+      const { opts } = parsed;
+      const { typeFilter, domainFilters, appliesToFilter, today } = parseCatalogFiltersAndToday(opts);
+
+      const resolved = resolveActiveBundle(opts, { required: !opts.optional, requireExists: true });
+      if (!resolved.ready) {
+        const payload = {
+          ok: true,
+          configured: false,
+          source: resolved.source,
+          wiki_dir: resolved.wikiDir,
+          as_of: today,
+          filters: {
+            type: typeFilter || null,
+            domain: domainFilters,
+            applies_to: appliesToFilter || null,
+            include_archived: opts['include-archived'],
+          },
+          total: 0,
+          stale_count: 0,
+          human_review_due_count: 0,
+          items: [],
+          hint: UNCONFIGURED_HINT,
+        };
+        emit(payload, {
+          textMode: opts.text,
+          formatText: (p) => `SKIPPED (unconfigured): ${p.hint}\n`,
+        });
+        return 0;
+      }
+
+      const bundle = loadBundle(resolved.wikiDir);
+      const result = listBundle(bundle, {
+        type: typeFilter,
+        domain: domainFilters,
+        appliesTo: appliesToFilter,
+        includeArchived: opts['include-archived'],
+        today,
+      });
+      emit(result, {
+        textMode: opts.text,
+        formatText: formatListText,
+      });
+      return 0;
+    },
+  },
+
   query: {
     help: `用法: node scripts/methods.mjs query [keywords...] [options]
 
 按中英文关键词、type、domain 与 applies_to 检索活方法页，并展开 1–2 跳图谱邻居，自动摘取误用红线、页面表达结构、作用域与证据样本量及鲜度复审提示。
-默认执行开放带标检索（不隐藏 platform / category 页）；传入一个或多个 --domain 时，保留全部通用页并仅纳入命中作用域的限定页。
+未传入 --domain 且提供关键词时，platform / category 活页须命中自身标题、别名、领域作用域或标签才参与计分上榜；传入一个或多个 --domain 时，保留全部通用页并仅纳入命中作用域的限定页。
 
 选项:
-  --query <text>         查询关键词（亦可作为位置参数传入）
-  --type <type>          按页型过滤（核心 5 种子：method / recipe / expression / platform / category，或自定义涌现词）
-  --domain <name>        按平台或品类作用域过滤（可重复传入，支持大小写不敏感子串/精确匹配；同时保留全部通用页）
-  --applies-to <tag>     按适用下游场景过滤（如 proposal / bypage）
-  --hops <0|1|2>         图谱展开跳数（默认 1）
-  --limit <1-25>         返回条数上限（默认 6）
-  --include-cases        包含 cases/ 案例底稿与 source_case 邻居
-  --include-archived     包含 archived / superseded 退场页面
-  --today <YYYY-MM-DD>   覆盖鲜度判定基准日期（亦可用 PLANNERS_METHODS_TODAY 环境变量）
-  --optional             未配置知识包时返回 configured: false 与空结果集（退出 0）
-  --wiki-dir <dir>       显式指定知识包路径
-  --config-path <path>   指定用户配置文件路径
-  --text                 以人类可读文本格式输出
-  --help, -h             查看本命令帮助
+  --query <text>           查询关键词（亦可作为位置参数传入）
+  --type <type>            按页型过滤（核心 5 种子：method / recipe / expression / platform / category，或自定义涌现词）
+  --domain <name>          按平台或品类作用域过滤（可重复传入，支持大小写不敏感子串/精确匹配；同时保留全部通用页）
+  --applies-to <tag>       按适用下游场景过滤（如 proposal / bypage）
+  --hops <0|1|2>           图谱展开跳数（默认 1）
+  --max-neighbors <0-50>   每条结果最多返回的关联邻居数（默认 5，按跳数、出链优先、同域/通用优先、人类权威优先截断）
+  --limit <1-25>           返回条数上限（默认 6）
+  --include-cases          包含 cases/ 案例底稿与 source_case 邻居
+  --include-archived       包含 archived / superseded 退场页面
+  --today <YYYY-MM-DD>     覆盖鲜度判定基准日期（亦可用 PLANNERS_METHODS_TODAY 环境变量）
+  --optional               未配置知识包时返回 configured: false 与空结果集（退出 0）
+  --wiki-dir <dir>         显式指定知识包路径
+  --config-path <path>     指定用户配置文件路径
+  --text                   以人类可读文本格式输出
+  --help, -h               查看本命令帮助
 `,
     run(argv) {
       const parsed = parseArgs(argv, {
@@ -368,6 +479,7 @@ const COMMANDS = {
           domain: 'multi',
           'applies-to': 'string',
           hops: 'string',
+          'max-neighbors': 'string',
           limit: 'string',
           'include-cases': 'boolean',
           'include-archived': 'boolean',
@@ -386,31 +498,16 @@ const COMMANDS = {
       }
       const { opts, positional } = parsed;
       const queryText = [opts.query, ...positional].filter(Boolean).join(' ').trim();
-      if (opts.type !== null && !opts.type.trim()) {
-        throw new CliUsageError('--type 不能为空');
-      }
-      if (opts.domain.some((d) => !d.trim())) {
-        throw new CliUsageError('--domain 不能为空');
-      }
-      if (opts['applies-to'] !== null && !opts['applies-to'].trim()) {
-        throw new CliUsageError('--applies-to 不能为空');
-      }
-      const typeFilter = opts.type ? opts.type.trim() : null;
-      const domainFilters = opts.domain.map((d) => d.trim());
-      const appliesToFilter = opts['applies-to'] ? opts['applies-to'].trim() : null;
+      const { typeFilter, domainFilters, appliesToFilter, today } = parseCatalogFiltersAndToday(opts);
       if (!queryText && !typeFilter && !appliesToFilter && domainFilters.length === 0) {
         throw new CliUsageError('请至少提供 --query、<keywords>、--type、--domain 或 --applies-to 之一');
       }
 
       const hops = opts.hops !== null ? parsePositiveInt(opts.hops, 'hops', { min: 0, max: 2 }) : 1;
+      const maxNeighbors = opts['max-neighbors'] !== null
+        ? parsePositiveInt(opts['max-neighbors'], 'max-neighbors', { min: 0, max: 50 })
+        : 5;
       const limit = opts.limit !== null ? parsePositiveInt(opts.limit, 'limit', { min: 1, max: 25 }) : 6;
-
-      const rawToday = opts.today !== null
-        ? opts.today.trim()
-        : (process.env.PLANNERS_METHODS_TODAY?.trim() || new Date().toISOString().slice(0, 10));
-      if (!isValidIsoDate(rawToday)) {
-        throw new CliUsageError(`--today / PLANNERS_METHODS_TODAY 必须是合法的 YYYY-MM-DD 日期，收到：${rawToday}`);
-      }
 
       const resolved = resolveActiveBundle(opts, { required: !opts.optional, requireExists: true });
       if (!resolved.ready) {
@@ -439,10 +536,11 @@ const COMMANDS = {
         domain: domainFilters,
         appliesTo: appliesToFilter,
         hops,
+        maxNeighbors,
         limit,
         includeCases: opts['include-cases'],
         includeArchived: opts['include-archived'],
-        today: rawToday,
+        today,
       });
       emit(result, {
         textMode: opts.text,
