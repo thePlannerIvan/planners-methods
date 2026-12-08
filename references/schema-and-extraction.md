@@ -29,7 +29,7 @@
 | 出处字段 | `raw_sources: [...]`（供 `scan` 识别增量） | `sources: [cases/<slug>.md, ...]`（真实条数显示为 `1案样本` / `N案验证`） |
 | 目录归属 | 供回溯与判重，不强制进 `index.md` | 现行页（`active`/`draft`）入 `index.md`；退场页（`archived`/`superseded`）入 `archive-index.md` |
 
-### Frontmatter 字段（兼容 OKF 宽容格式）
+### Frontmatter 字段（简洁无冗余字段、允许自由扩展）
 
 工具忽略未知自定义字段，支持随时扩展；**不设主观打分 `confidence`**，直接用 `sources` 真实条数说明样本底数：
 
@@ -63,7 +63,7 @@ last_verified: 2026-12-01
 ---
 ```
 
-- **硬错误（`check` 退出码 `1`，必须修清）**：核心文件或目录缺失、缺 Frontmatter 或 `type`、`cases/` 与 `wiki/` 类型错放、非法 `status`/`authority`、重复 `conceptId`、断链或越界链接、失效 `cases/` 出处、目录遗漏或重复、现行页与归档页放错索引。
+- **硬错误（`check` 退出码 `1`，必须修清）**：核心文件或目录缺失、缺 Frontmatter 或 `type`、`cases/` 与 `wiki/` 类型错放、非法 `status`/`authority`、重复 `concept_id`、断链或越界链接、失效 `cases/` 出处、目录遗漏或重复、现行页与归档页放错索引。
 - **治理提醒（`check` 退出码仍为 `0`）**：`stale_human_page`（汇总至 `human_review_due`）、`stale_page`、`missing_domain`、`missing_sources`、`isolated_graph_node`、`oversized_page`（> 180 行）、`catalog_bloat_hint`（活跃页 > 100 篇，建议合并同类页与归档旧页保持目录精炼）、`singleton_custom_type`（仅出现 1 次的自定义类型）、`pending_inbox`。
 
 ---
@@ -76,7 +76,7 @@ last_verified: 2026-12-01
 |---|---|---|---|
 | `method` | 跨方案复用的单点分析或策略工具 | 三个圈、24 小时生活切分、调研防假样本、品类升级诊断 | 通常留空；**12 个月** |
 | `recipe` | 提案或汇报的整体叙事节奏（怎么开题、破题、落题） | 商业提案通用叙事骨架、老牌重塑提价节奏、报奖叙事 | 通常留空；**12 个月** |
-| `expression` | 单页或局部多页的商业呈现规律（直供 `bypage` 与写 PPT） | 品牌边界护栏页、层级扩张图形规律、排他角色分工矩阵、多泳道节奏与预算表 | 通常留空；**12 个月** |
+| `expression` | 单页或局部多页的商业呈现规律（直供 `bypage` 与写 PPT） | 品牌边界规范页、层级扩张图形规律、排他角色分工矩阵、多泳道节奏与预算表 | 通常留空；**12 个月** |
 | `platform` | 平台生态机制与一线投放体感（变化快） | 小红书种草与搜索承接、抖音流量与转化、B 站/知乎实操 | 推荐填 `domain`（如 `[小红书]`）；**3–6 个月** |
 | `category` | 单个核心品类的消费决策、价格带与渠道规律（单品牌留在 `cases/`） | 运动户外、大家电、宠物食品、银发护理 | 推荐填 `domain`（如 `[运动户外]`）；**6–12 个月** |
 
@@ -102,16 +102,16 @@ last_verified: 2026-12-01
 
 ## 四、提炼质量原则与写作规范
 
-### 六大质量原则（6 Leading Words）
+### 六大提炼原则
 
-1. **`De-contextualized`（去项目化）**：客户专名、一次性预算与单品牌细节留在 `cases/`；`wiki/` 只留可迁移机制，抽象止步于 `category` 和 `platform`。
-2. **`Practitioner Delta`（一线增量）**：只写模型靠通用知识难以稳定给出的真经验——失效边界、反直觉取舍、隐性执行阻力与平台暗礁；剔除教科书套话。
-3. **`Canonical Naming`（规范命名）**：一页聚焦一个可复用主题，用实践者会直接喊出口的概念名作标题，用 `aliases` 收录别名，不拼大杂烩。
-4. **`Falsifiable Hypothesis`（可证伪假设）**：写清适用前提并置顶避坑红线，用 `sources` 真实条数诚实标明验证底数（`1案样本` 不装成铁律）。
-5. **`Counterexample Synthesis`（反例驱动演进）**：
+1. **去项目化（`De-contextualized`）**：客户专名、一次性预算与单品牌细节留在 `cases/`；`wiki/` 只留可迁移机制，抽象止步于 `category` 和 `platform`。
+2. **一线增量（`Practitioner Delta`）**：只写模型靠通用知识难以稳定给出的真经验——失效边界、反直觉取舍、隐性执行阻力与平台暗礁；剔除教科书套话。
+3. **规范命名（`Canonical Naming`）**：一页聚焦一个可复用主题，用实践者会直接喊出口的概念名作标题，用 `aliases` 收录别名，不拼大杂烩。
+4. **可证伪假设（`Falsifiable Hypothesis`）**：写清适用前提并置顶避坑红线，用 `sources` 真实条数诚实标明验证底数（`1案样本` 不装成铁律）。
+5. **反例驱动演进（`Counterexample Synthesis`）**：
    - 遇新案例与既有结论冲突时，显式写出张力、追问“为何甲案成立而乙案失效”，提炼更高层的条件边界（目标页为 `authority: human` 时先落 `inbox/` 提案交人裁决）。
    - 当 4–5 篇同族 `recipe` 或 `method` 显露共同规律时，合并成 1 篇总页，旧页改标 `status: superseded`（顶部链向新总页）并从 `index.md` 移入 `archive-index.md`。
-6. **`Argumentative Progression`（论证推进）**：`recipe` 与 `expression` 要讲清信息如何一步步推动决策者改变认知，写明转折与承接关系，而不是静态章节目录。
+6. **论证推进（`Argumentative Progression`）**：`recipe` 与 `expression` 要讲清信息如何一步步推动决策者改变认知，写明转折与承接关系，而不是静态章节目录。
 
 ### 三条写作底线
 

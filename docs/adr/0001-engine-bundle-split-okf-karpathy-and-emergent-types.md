@@ -11,8 +11,8 @@ date: 2026-12-07
 
 ## Decision
 
-1. **硬切换更名为 `planners-methods` 并彻底分离引擎与知识本体**：归档旧 `planners-method-wiki`（保留旧 33 篇作为效果对照基线）；新 Skill 作为纯开源方法引擎，仅保留工作流、深模块 CLI（`scripts/methods.mjs`）与 2–3 篇脱敏示例夹具；实践者私有知识包独立落盘并通过 `--wiki-dir` → `PLANNERS_METHODS_DIR` → `~/.config/planners-methods/config.json` 三层发现链挂载。
-2. **采用 Karpathy LLM Wiki 维护范式 + Google OKF v0.1–v0.2 精选格式层 + 权威锁**：以自描述 Knowledge Bundle、极简必填 `type` 宽容消费模型、可信/溯源/鲜度信号（`sources`、`authority`、`status`、`last_verified`、`stale_after`）及相对 Markdown 图谱互链为真源；不引入 OKF v0.3 企业数据目录的重型 conformance / attested computation 机制。
+1. **硬切换更名为 `planners-methods` 并彻底分离引擎与知识本体**：归档旧 `planners-method-wiki`（保留旧 33 篇作为效果对照基线）；新 Skill 作为纯开源方法引擎，仅保留工作流、统一命令行工具（`scripts/methods.mjs`）与 2–3 篇脱敏示例夹具；实践者私有知识包独立落盘并通过 `--wiki-dir` → `PLANNERS_METHODS_DIR` → `~/.config/planners-methods/config.json` 三层发现链挂载。
+2. **采用 Karpathy LLM Wiki 维护范式 + Google Open Knowledge Format（OKF）v0.1–v0.2 极简元数据层 + 权威锁**：以自描述 Knowledge Bundle、简洁无冗余字段且允许自由扩展的极简必填 `type` 消费模型、可信/溯源/鲜度信号（`sources`、`authority`、`status`、`last_verified`、`stale_after`）及相对 Markdown 图谱互链为真源；不引入 OKF v0.3 企业数据目录的重型 conformance / attested computation 机制。
 3. **物理层只硬分 `cases/` 与 `wiki/` 两层，语义层用涌现式 `type` 替代强目录分桶**：硬守“单项目语境底稿 vs 去项目化通用方法”隔离红线；`wiki/` 内不按页型强拆子目录以保护破题逻辑、误用红线与页面表达结构的共置（Co-location），通过 frontmatter 的 `type` 与 `applies_to` 支撑下游 `planners-proposal` 与 `planners-bypage` 精准过滤。
 4. **全自动工作区探索提炼优先 + 事后人机讨论升格**：引擎支持多源根与云盘安全降噪盘点（`scan`），先全自动产出 `authority: synthesized` 初版知识包，再通过对话接口接受实践者纠偏与口述补充，经人确认后升格为 `authority: human` 并受权威锁保护；日常实战反馈走 `inbox/` 轻投递 + 双索引退场。
 

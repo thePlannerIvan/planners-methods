@@ -355,7 +355,7 @@ test('Downstream proposal & bypage skills feature Catalog-First strong reminders
     'planners-methods/scripts/methods.mjs list --applies-to proposal --optional --text',
     '3–5',
     '--optional',
-    '无硬门禁',
+    '不设门禁',
   ]) {
     assert.ok(proposalSkill.includes(needle), `planners-proposal/SKILL.md missing "${needle}"`);
   }
@@ -375,7 +375,7 @@ test('Downstream proposal & bypage skills feature Catalog-First strong reminders
     'planners-methods/scripts/methods.mjs list --applies-to bypage --optional --text',
     'expression',
     '--optional',
-    '无硬门禁',
+    '不设门禁',
   ]) {
     assert.ok(bypageSkill.includes(needle), `planners-bypage/SKILL.md missing "${needle}"`);
   }

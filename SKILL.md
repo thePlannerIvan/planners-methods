@@ -34,7 +34,7 @@ description: 检索与维护个人工作方法库（策略方法、提案叙事�
 
 ## 执行路线（Playbook）
 
-### 起步定位（Mid-stream resumption）
+### 起步定位
 
 先跑 `config` 确认当前绑定的方法库（非下游 `--optional` 探测且尚未绑定时，先与用户确认路径再运行 `init --use` 或 `use`，别把内置示例当真实库），再按当前需求直接进入对应分支：
 

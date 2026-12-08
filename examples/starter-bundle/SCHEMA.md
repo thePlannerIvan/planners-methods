@@ -15,7 +15,7 @@
 └── inbox/             ← 反思暂存区（随时记一笔，后续统一整理）
 ```
 
-## Frontmatter 约定（兼容 OKF 宽容格式）
+## Frontmatter 约定（简洁无冗余字段、允许自由扩展）
 
 解析器忽略未知自定义字段，可随时扩展：
 
@@ -39,11 +39,11 @@ stale_after: YYYY-MM-DD    # 可选：复审到期日（platform 建议 3–6 �
 
 ## 六大提炼原则与写作约定
 
-1. **`De-contextualized`（去项目化）**：客户专名和单品牌细节留在 `cases/`，`wiki/` 止步于 `category` 和 `platform`。
-2. **`Practitioner Delta`（一线增量）**：只写模型靠通用知识难以稳定给出的隐性取舍、反直觉边界与一线经验，剔除教科书套话。
-3. **`Canonical Naming`（规范命名）**：一页聚焦一个清晰主题，用实践者常喊的概念名作标题并配 `aliases`，不拼大杂烩。
-4. **`Falsifiable Hypothesis`（可证伪假设）**：写清适用前提与避坑红线（`## 误用红线`），以 `sources` 真实条数呈现验证底数（`1案样本` 写明样本边界与失效前提）。
-5. **`Counterexample Synthesis`（反例驱动演进）**：遇新案例冲突时推导出更高层边界；同类 4–5 篇 `recipe`/`method` 显露共同规律时合并成一篇总页，旧页移入 `archive-index.md`。
-6. **`Argumentative Progression`（论证推进）**：`recipe` 和 `expression` 写清逻辑推进与页面承接，不列静态大纲清单。
+1. **去项目化（`De-contextualized`）**：客户专名和单品牌细节留在 `cases/`，`wiki/` 止步于 `category` 和 `platform`。
+2. **一线增量（`Practitioner Delta`）**：只写模型靠通用知识难以稳定给出的隐性取舍、反直觉边界与一线经验，剔除教科书套话。
+3. **规范命名（`Canonical Naming`）**：一页聚焦一个清晰主题，用实践者常喊的概念名作标题并配 `aliases`，不拼大杂烩。
+4. **可证伪假设（`Falsifiable Hypothesis`）**：写清适用前提与避坑红线（`## 误用红线`），以 `sources` 真实条数呈现验证底数（`1案样本` 写明样本边界与失效前提）。
+5. **反例驱动演进（`Counterexample Synthesis`）**：遇新案例冲突时推导出更高层边界；同类 4–5 篇 `recipe`/`method` 显露共同规律时合并成一篇总页，旧页移入 `archive-index.md`。
+6. **论证推进（`Argumentative Progression`）**：`recipe` 和 `expression` 写清逻辑推进与页面承接，不列静态大纲清单。
 7. **策略师语域与单品类边界**：使用精准克制的商业/广告策略师语域和业内常规用词，不生造复合黑话，也不写松散口语；`category` 遵循「一核心品类一页」。
 8. **先看目录选页与过期复审**：日常查页优先用 `list`（或直接看 `index.md`）挑 3–5 篇读全文，按需补跑 `query`；活跃页变多时靠合并与归档保持精炼。`authority: human` 页面不自动覆盖，到期后由 `check` 标出（`stale_human_page` / `human_review_due`），需先找人讨论再决定沿用、修改还是归档。

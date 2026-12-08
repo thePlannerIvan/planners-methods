@@ -9,7 +9,7 @@
 _Avoid_: 内置方法库、私有词库、`base-wiki`
 
 **知识包（Knowledge Bundle）**:
-独立存放的私有 Markdown 方法库目录，采用简洁的 OKF 风格元数据，可跨工具与跨 Agent 挂载使用。
+独立存放的私有 Markdown 方法库目录，采用简洁无冗余字段、允许自由扩展的轻量 YAML 元数据，可跨工具与跨 Agent 挂载使用。
 _Avoid_: 方法文件夹、配置库、`base-wiki`
 
 **案例底稿（Case Note）**:

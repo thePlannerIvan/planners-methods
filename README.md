@@ -14,7 +14,7 @@
 
 做商业策略、营销提案或专业咨询，真正拉开差距的经验很少在教科书里，全散落在几十份历史方案和复盘纪要里——怎么解 Brief、平台投放有哪些坑、不同品类怎么破局、复杂商业页面怎么排。全塞进系统提示词只会越写越乱，存成普通笔记又很少真正翻出来用。
 
-**Planners Methods** 参考 **Karpathy LLM Wiki 思路 + Google OKF 极简格式约定**，把这些隐性经验变成一套会生长的本地 Markdown 方法库。本仓库只包含零依赖工具、协议与脱敏示例；你自己的真实案例和方法独立存在本地任意目录，绝不混入开源仓库：
+**Planners Methods** 参考 **Karpathy LLM Wiki 思路**，配合简洁无冗余字段、允许自由扩展的极简 Markdown 元数据约定，把这些隐性经验变成一套会生长的本地 Markdown 方法库。本仓库只包含零依赖工具、协议与脱敏示例；你自己的真实案例和方法独立存在本地任意目录，绝不混入开源仓库：
 
 ```text
 历史项目目录（Brief / 调研纪要 / 过程稿 / 终版 PPT & PDF）
@@ -89,7 +89,7 @@ npx skills add https://github.com/thePlannerIvan/planners-methods --skill planne
 ---
 
 <details>
-<summary>开发者说明：5 类默认页型、六大质量原则、Frontmatter、CLI 速查与目录结构</summary>
+<summary>开发者说明：5 类默认页型、Frontmatter、CLI 速查与目录结构</summary>
 
 ### 5 类默认页型与建议复审周期
 
@@ -103,16 +103,7 @@ npx skills add https://github.com/thePlannerIvan/planners-methods --skill planne
 | `platform` | 平台生态机制与一线投放实操体感 | 推荐填 `domain`（如 `[小红书]`）；3–6 个月 |
 | `category` | 单个核心品类的消费决策与渠道规律（单品牌留在 `cases/`） | 推荐填 `domain`（如 `[运动户外]`）；6–12 个月 |
 
-### 六大质量原则（6 Leading Words）
-
-完整规则见 [references/schema-and-extraction.md](references/schema-and-extraction.md)，术语定义见 [GLOSSARY.md](GLOSSARY.md)：
-
-1. **`De-contextualized`**：客户专名和单品牌细节留在 `cases/`，`wiki/` 只留可迁移机制并止步于品类和平台。
-2. **`Practitioner Delta`**：只沉淀失效边界、反直觉取舍和一线暗礁，滤掉教科书套话。
-3. **`Canonical Naming`**：一页聚焦一个清晰主题，用实践者常喊的概念名作标题并配 `aliases`。
-4. **`Falsifiable Hypothesis`**：写清适用前提与避坑红线，用 `sources` 真实条数呈现 `1案样本` / `N案验证`。
-5. **`Counterexample Synthesis`**：遇冲突用反例推导更高层边界；同类页攒到 4–5 篇且规律相通时合并成总页，旧页移入 `archive-index.md`。
-6. **`Argumentative Progression`**：`recipe` 和 `expression` 讲清每一步的逻辑推进与页面承接，不列静态目录清单。
+完整提炼原则、写作底线与过期复审流程见 [references/schema-and-extraction.md](references/schema-and-extraction.md)，统一术语见 [GLOSSARY.md](GLOSSARY.md)。
 
 ### 极简 Frontmatter 格式
 
@@ -175,7 +166,7 @@ planners-methods/
 ├── package.json                         # Node >= 20，零 npm 依赖
 ├── references/schema-and-extraction.md  # 完整协议、提炼原则、写作规范与复审流程
 ├── scripts/                             # 单入口 CLI（methods.mjs）与零依赖模块（lib/）
-├── assets/                              # 离线阅读页样式、交互脚本与统一工作台令牌
+├── assets/                              # 离线阅读页样式、交互脚本与通用界面样式变量
 ├── examples/starter-bundle/             # 脱敏教学示例库（1 案例 + 3 方法页 + 1 反思便签）
 ├── evals/                               # 黑盒回归与文档卫生测试（npm test）
 ├── docs/adr/                            # 架构决策记录（ADR 0001..0003）
@@ -206,10 +197,10 @@ Planner's Desk 开源商业策略与内容工作流套件：
 - [Planners Note](https://github.com/thePlannerIvan/planners-note) —— 纯净 Markdown 实时协同编辑器
 - [Planners Board](https://github.com/thePlannerIvan/planners-board) —— 商业矢量画布与 PPTX/PDF 工作台
 - [Planners Fact Check](https://github.com/thePlannerIvan/planners-fact-check) —— 来源台账与独立上下文事实核查门禁
-- [Planners Review Core](https://github.com/thePlannerIvan/planners-review-core) —— 双宿主审阅桥与独立 HTML 空间批注底座
+- [Planners Review Core](https://github.com/thePlannerIvan/planners-review-core) —— 双宿主审阅接缝（Review Seam）与独立 HTML 网页批注底座
 - [Planners Quali Box](https://github.com/thePlannerIvan/planners-quali-box) / [Planners Quanti Box](https://github.com/thePlannerIvan/planners-quanti-box) —— 定性与定量研究分析工具箱
 - [Slide Copy](https://github.com/thePlannerIvan/slide-copy) · [Storytelling](https://github.com/thePlannerIvan/storytelling) · [Sparkling](https://github.com/thePlannerIvan/sparkling)
 
 ## English Summary
 
-Planners Methods is an open-source, zero-dependency personal working-method wiki engine inspired by Karpathy's LLM Wiki workflow and Google OKF's minimal bundle conventions. It keeps the public engine completely separate from your private Markdown bundle, distills historical projects into 5 starter types (`method`, `recipe`, `expression`, `platform`, `category`) guided by 6 Leading Words, protects human-verified judgements (`authority: human`) with expiry co-review, routes primarily via a compact catalog (`list` / `index.md`) backed by domain-gated auxiliary `query`, and compiles a self-contained offline HTML viewer.
+Planners Methods is an open-source, zero-dependency personal working-method wiki engine inspired by Karpathy's LLM Wiki workflow with minimal, forgiving Markdown frontmatter conventions. It keeps the public engine completely separate from your private Markdown bundle, distills historical projects into 5 starter types (`method`, `recipe`, `expression`, `platform`, `category`), protects human-verified judgements (`authority: human`) with expiry co-review, routes primarily via a compact catalog (`list` / `index.md`) backed by domain-gated auxiliary `query`, and compiles a self-contained offline HTML viewer.

@@ -11,7 +11,7 @@ v1.0 首版采用 7 个起手页型（`playbook` / `method` / `pattern` / `heuri
 
 ## Decision
 
-1. **以 5 个正交核心种子页型替代旧 7 词，保留 OKF 宽容涌现**：`STARTER_TYPES` 收敛为 `method`（单点分析/策略工具）、`recipe`（叙事与推进节奏）、`expression`（单页/局部多页页面呈现语法）、`platform`（高时效平台实战）与 `category`（品类实战认知）；单品牌专属知识严格留在 `cases/`，`wiki/` 止步于 `category` 与 `platform`。消费端保持 OKF 宽容容错，5 种子外的新词仍可自然涌现，仅在单次出现时作软治理提示。
+1. **以 5 个不重叠的默认页型（`Seed Types`）替代旧 7 词，保留极简宽容元数据扩展**：`STARTER_TYPES` 收敛为 `method`（单点分析/策略工具）、`recipe`（叙事配方与推进节奏）、`expression`（单页/局部多页页面表达）、`platform`（高时效平台实战）与 `category`（品类实战认知）；单品牌专属知识严格留在 `cases/`，`wiki/` 止步于 `category` 与 `platform`。消费端保持宽容元数据解析，5 类默认页型外的新词仍可自然涌现，仅在单次出现时作软治理提示。
 2. **引入可选 `domain` 与诚实 `sources` 样本量，采用默认开放带标检索**：为 `platform` / `category` 提供可选字符串数组 `domain`（缺省仅发 `missing_domain` 软警告，永不阻断），拒绝主观数字 `confidence` 字段，改以 `sources` 真实条数在 CLI 与离线阅读页显式呈现 `1案样本` / `N案验证`。`query` 默认开放检索全部现行活页并带标展示 `[type · domain | authority | status | 样本量]`，同时支持可重复 `--domain` 按需收敛至“通用页 + 命中作用域页”。
 3. **用六大演进领词 + Wiki-blind 先解码治理知识生长**：在契约与剧本中以 `De-contextualized`、`Practitioner Delta`、`Canonical Naming`、`Falsifiable Hypothesis`、`Counterexample Synthesis`（含反例挑战与同族 Meta-Synthesis）及 `Argumentative Progression` 替代重型弱模型清单，要求自动蒸馏先不读 `wiki/` 独立解码 `cases/` 以防锚定。
 
@@ -23,5 +23,5 @@ v1.0 首版采用 7 个起手页型（`playbook` / `method` / `pattern` / `heuri
 ## Consequences
 
 - `examples/starter-bundle/`、离线阅读页中文类型映射及 CLI `query --text` 同步切换至 5 种子与 `domain` / `source_count` 展示。
-- 已有私有知识包若仍含 `heuristic` / `pattern` 等旧页型，因 OKF 宽容解析不会崩溃，可在复盘时按 `singleton_custom_types` 软提示平滑迁移或保留。
+- 已有私有知识包若仍含 `heuristic` / `pattern` 等旧页型，因宽容元数据解析不会崩溃，可在复盘时按 `singleton_custom_types` 软提示平滑迁移或保留。
 - 下游 `planners-proposal` 与 `planners-bypage` 沿用 `--applies-to` 与 `--optional` 接口，零破坏性升级，且可直接消费带作用域与样本底数的检索结果。
