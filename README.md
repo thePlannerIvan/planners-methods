@@ -10,6 +10,16 @@
 
 ---
 
+<p align="center">
+  <a href="https://demyth.info/skills/#planners-methods" title="点击观看 1080p 有声完整产品演示">
+    <img src="https://demyth.info/skills/media/planners-methods-preview-v1.webp" alt="Planners Methods 产品交互演示：把你的经验，炼成方法库" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <em>把你的经验，炼成方法库：历史方案沉淀为活方法，关键判断由人锁定 · <a href="https://demyth.info/skills/#planners-methods">观看 1080p 有声完整演示 ↗</a></em>
+</p>
+
 ## 一句话看懂：它解决什么问题
 
 做商业策略、营销提案或专业咨询，真正拉开差距的经验很少在教科书里，全散落在几十份历史方案和复盘纪要里——怎么解 Brief、平台投放有哪些坑、不同品类怎么破局、复杂商业页面怎么排。全塞进系统提示词只会越写越乱，存成普通笔记又很少真正翻出来用。
