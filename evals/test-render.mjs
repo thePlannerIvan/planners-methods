@@ -93,10 +93,90 @@ test('render --help exits 0 and unconfigured render exits 2 with clear diagnosti
     assert.equal(helpRes.status, 0, helpRes.stderr);
     assert.match(helpRes.stdout, /--wiki-dir/);
     assert.match(helpRes.stdout, /--output|--out/);
+    assert.match(helpRes.stdout, /--today/);
 
     const uncfgRes = runCli(['render'], { configPath: sb.configPath });
     assert.equal(uncfgRes.status, 2);
     assert.ok(uncfgRes.stderr.length > 0, 'Unconfigured render must emit stderr hint');
+  } finally {
+    sb.cleanup();
+  }
+});
+
+test('render forwards --today YYYY-MM-DD (and PLANNERS_METHODS_TODAY) for deterministic staleness and resolves nested multi-../ case sources', () => {
+  const sb = makeSandbox();
+  try {
+    const bundleDir = join(sb.dir, 'render-today-bundle');
+    assert.equal(runCli(['init', bundleDir, '--name', 'Deterministic Today'], { configPath: sb.configPath }).status, 0);
+
+    writeRel(
+      bundleDir,
+      'cases/2026/sub/case-nested.md',
+      `---
+type: case
+title: 嵌套案例底稿
+status: active
+authority: synthesized
+raw_sources:
+  - nested-brief.pdf
+---
+
+# 嵌套案例底稿
+`,
+    );
+    writeRel(
+      bundleDir,
+      'wiki/sub/method-nested.md',
+      `---
+type: method
+title: 子目录方法页
+status: active
+authority: human
+sources:
+  - ../../cases/2026/sub/case-nested.md
+stale_after: 2026-09-01
+---
+
+# 子目录方法页
+`,
+    );
+    writeRel(
+      bundleDir,
+      'index.md',
+      `# Deterministic Today · 活页目录
+
+- [子目录方法页](wiki/sub/method-nested.md)
+`,
+    );
+
+    const outFresh = join(sb.dir, 'fresh.html');
+    const resFresh = runCli(['render', '--wiki-dir', bundleDir, '--output', outFresh, '--today', '2026-08-01'], {
+      configPath: sb.configPath,
+    });
+    assert.equal(resFresh.status, 0, resFresh.stderr);
+    const payloadFresh = extractEmbeddedJson(readFileSync(outFresh, 'utf8'));
+    assert.equal(payloadFresh.generated_at, '2026-08-01');
+    assert.equal(payloadFresh.governance.checked_at, '2026-08-01');
+    assert.equal(payloadFresh.stats.stale, 0);
+    const nestedPageFresh = payloadFresh.pages.find((p) => p.rel_path === 'wiki/sub/method-nested.md');
+    assert.equal(nestedPageFresh.is_stale, false);
+    assert.equal(nestedPageFresh.sources[0].rel_path, 'cases/2026/sub/case-nested.md');
+    assert.equal(nestedPageFresh.sources[0].is_case, true);
+
+    const outStale = join(sb.dir, 'stale.html');
+    const resStale = runCli(['render', '--wiki-dir', bundleDir, '--output', outStale, '--today', '2026-10-01'], {
+      configPath: sb.configPath,
+    });
+    assert.equal(resStale.status, 0, resStale.stderr);
+    const payloadStale = extractEmbeddedJson(readFileSync(outStale, 'utf8'));
+    assert.equal(payloadStale.generated_at, '2026-10-01');
+    assert.equal(payloadStale.stats.stale, 1);
+    assert.equal(payloadStale.stats.stale_human, 1);
+
+    const badDate = runCli(['render', '--wiki-dir', bundleDir, '--today', 'not-a-date'], {
+      configPath: sb.configPath,
+    });
+    assert.equal(badDate.status, 2);
   } finally {
     sb.cleanup();
   }

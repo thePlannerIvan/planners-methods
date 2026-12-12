@@ -239,7 +239,7 @@ function expandNeighbors(
 
     const sourceCaseEdges = includeCases
       ? page.sources
-          .map((s) => (bundle.pageMap.has(s) ? s : normalizeCaseSource(s)))
+          .map((s) => (bundle.pageMap.has(s) ? s : normalizeCaseSource(s, page.relPath)))
           .filter((s) => s && bundle.pageMap.has(s))
           .map((r) => ({ rel: r, relation: 'source_case' }))
       : [];

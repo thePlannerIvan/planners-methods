@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, posix, resolve } from 'node:path';
-import { isRetiredStatus, loadBundle, normalizeRelativeRef } from './bundle.mjs';
+import { isRetiredStatus, isValidIsoDate, loadBundle, normalizeCaseSource, normalizeRelativeRef } from './bundle.mjs';
 import { checkBundle } from './check.mjs';
 
 export const CANONICAL_WATERMARK = '阿祖不看 TVC · demyth.info';
@@ -69,7 +69,7 @@ function deriveBundleTitle(bundle, explicitTitle) {
 
 function resolveSources(page, pageMap) {
   return (page.sources || []).map((raw) => {
-    const norm = normalizeRelativeRef(raw);
+    const norm = normalizeCaseSource(raw, page.relPath) || normalizeRelativeRef(raw);
     const target = pageMap.get(norm) || pageMap.get(String(raw).trim()) || null;
     if (target) {
       return {
@@ -164,6 +164,9 @@ function parseLogEntries(logRaw) {
 }
 
 export function buildViewerPayload(wikiDir, { title = null, today = new Date().toISOString().slice(0, 10) } = {}) {
+  if (!isValidIsoDate(today)) {
+    throw new Error(`--today / PLANNERS_METHODS_TODAY 必须是合法的 YYYY-MM-DD 日期，收到：${today}`);
+  }
   const bundle = loadBundle(wikiDir);
   const check = checkBundle(bundle.wikiDir, { today });
   const resolvedTitle = deriveBundleTitle(bundle, title);

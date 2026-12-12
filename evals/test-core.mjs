@@ -300,7 +300,7 @@ stale_after: 2099-12-31
   return bundleDir;
 }
 
-test('check passes (exit 0) on freshly initialized empty bundle and on valid bundle with OKF custom extension fields', () => {
+test('check passes (exit 0) on freshly initialized empty bundle and on valid bundle with custom extension fields', () => {
   const sb = makeSandbox();
   try {
     const emptyDir = join(sb.dir, 'empty-bundle');
@@ -970,7 +970,7 @@ sources:
   }
 });
 
-test('v1.1 5-seed STARTER_TYPES, domain & sourceCount parsing, forgiving OKF emergence, and soft missing_domain warning', () => {
+test('v1.1 5-seed STARTER_TYPES, domain & sourceCount parsing, forgiving open-ended type emergence, and soft missing_domain warning', () => {
   assert.deepEqual(
     [...bundleLib.STARTER_TYPES].sort(),
     ['category', 'expression', 'method', 'platform', 'recipe'],
@@ -1106,7 +1106,7 @@ sources:
 `,
     );
 
-    // Emergent custom type `heuristic` -> forgiving OKF parse succeeds; singleton flagged softly (exit 0)
+    // Emergent custom type `heuristic` -> forgiving open-ended parse succeeds; singleton flagged softly (exit 0)
     writeRel(
       bundleDir,
       'wiki/emergent-heuristic.md',
@@ -1293,5 +1293,203 @@ sources:
     assert.match(overText.stdout, /catalog_bloat_hint/);
   } finally {
     sb.cleanup();
+  }
+});
+
+test('normalizeCaseSource handles nested multi-../ paths in wiki/ and cases/ subdirectories, --today works in check, and check/config --optional align', () => {
+  // 1. Direct normalizeCaseSource multi-../ & nested cases/ subdirectories
+  assert.equal(bundleLib.normalizeCaseSource('../../cases/2026/retail/case-x.md'), 'cases/2026/retail/case-x.md');
+  assert.equal(bundleLib.normalizeCaseSource('../../../cases/a/b/c.md'), 'cases/a/b/c.md');
+  assert.equal(
+    bundleLib.normalizeCaseSource('../../cases/2026/retail/case-x.md', 'wiki/sub/method.md'),
+    'cases/2026/retail/case-x.md',
+  );
+  assert.equal(
+    bundleLib.normalizeCaseSource('../../b2b/prior.md', 'cases/2026/retail/followup.md'),
+    'cases/b2b/prior.md',
+  );
+
+  const sb = makeSandbox();
+  try {
+    // 2. check --optional & config --optional when unconfigured or pointing to non-existent configured bundle
+    const optUncfg = runCli(['check', '--optional'], { configPath: sb.configPath });
+    assert.equal(optUncfg.status, 0, optUncfg.stderr);
+    assert.equal(optUncfg.json?.configured, false);
+    assert.equal(optUncfg.json?.skipped, true);
+
+    const optUncfgText = runCli(['check', '--optional', '--text'], { configPath: sb.configPath });
+    assert.equal(optUncfgText.status, 0, optUncfgText.stderr);
+    assert.match(optUncfgText.stdout, /^SKIPPED \(unconfigured\):/);
+
+    const cfgOpt = runCli(['config', '--optional'], { configPath: sb.configPath });
+    assert.equal(cfgOpt.status, 0, cfgOpt.stderr);
+    assert.equal(cfgOpt.json?.configured, false);
+
+    // Stale config pointing to deleted directory: check --optional must skip cleanly (exit 0) matching list --optional
+    writeFileSync(sb.configPath, JSON.stringify({ active_bundle: join(sb.dir, 'deleted-bundle-dir') }), 'utf8');
+    const optStaleCfg = runCli(['check', '--optional'], { configPath: sb.configPath });
+    assert.equal(optStaleCfg.status, 0, `check --optional on missing configured dir must exit 0: ${optStaleCfg.stdout}\n${optStaleCfg.stderr}`);
+    assert.equal(optStaleCfg.json?.configured, false);
+    assert.equal(optStaleCfg.json?.skipped, true);
+
+    // 3. Nested wiki/sub/ & cases/2026/retail/ provenance + deterministic check --today YYYY-MM-DD
+    const bundleDir = join(sb.dir, 'nested-and-today');
+    assert.equal(runCli(['init', bundleDir, '--name', 'Nested & Today'], { configPath: sb.configPath }).status, 0);
+
+    writeRel(
+      bundleDir,
+      'cases/2026/retail/case-nested.md',
+      `---
+type: case
+title: 嵌套零售案例
+status: active
+authority: synthesized
+---
+
+# 嵌套零售案例
+`,
+    );
+    writeRel(
+      bundleDir,
+      'wiki/sub/deep-method.md',
+      `---
+type: method
+title: 深层子目录方法
+status: active
+authority: human
+sources:
+  - ../../cases/2026/retail/case-nested.md
+last_verified: 2026-06-01
+stale_after: 2026-09-01
+---
+
+# 深层子目录方法
+
+关联：[同伴方法](../peer.md)
+`,
+    );
+    writeRel(
+      bundleDir,
+      'wiki/peer.md',
+      `---
+type: method
+title: 同伴方法
+status: active
+authority: synthesized
+sources:
+  - ../cases/2026/retail/case-nested.md
+stale_after: 2026-10-01
+---
+
+# 同伴方法
+
+关联：[深层子目录方法](sub/deep-method.md)
+`,
+    );
+    writeRel(
+      bundleDir,
+      'index.md',
+      `# Index
+
+- [深层子目录方法](wiki/sub/deep-method.md)
+- [同伴方法](wiki/peer.md)
+`,
+    );
+
+    const beforeStale = runCli(['check', '--wiki-dir', bundleDir, '--today', '2026-08-15'], { configPath: sb.configPath });
+    assert.equal(beforeStale.status, 0, beforeStale.stdout + beforeStale.stderr);
+    assert.equal(beforeStale.json?.checked_at, '2026-08-15');
+    assert.deepEqual(beforeStale.json?.errors, []);
+    assert.equal(beforeStale.json?.governance?.stale_pages?.length, 0);
+
+    const midStale = runCli(['check', '--wiki-dir', bundleDir, '--today', '2026-09-15'], { configPath: sb.configPath });
+    assert.equal(midStale.status, 0, midStale.stdout + midStale.stderr);
+    assert.equal(midStale.json?.checked_at, '2026-09-15');
+    assert.deepEqual(
+      midStale.json?.governance?.stale_pages?.map((p) => p.rel_path),
+      ['wiki/sub/deep-method.md'],
+    );
+    assert.equal(midStale.json?.governance?.human_review_due?.length, 1);
+
+    const badToday = runCli(['check', '--wiki-dir', bundleDir, '--today', '2026-02-30'], { configPath: sb.configPath });
+    assert.equal(badToday.status, 2);
+    assert.match(badToday.stderr, /--today/);
+
+    // Missing nested multi-../ case source MUST be caught as broken_source
+    writeRel(
+      bundleDir,
+      'wiki/sub/deep-method.md',
+      `---
+type: method
+title: 深层子目录方法
+status: active
+authority: human
+sources:
+  - ../../cases/2026/retail/nonexistent-case.md
+---
+
+# 深层子目录方法
+
+关联：[同伴方法](../peer.md)
+`,
+    );
+    const brokenNested = runCli(['check', '--wiki-dir', bundleDir, '--today', '2026-08-15'], { configPath: sb.configPath });
+    assert.equal(brokenNested.status, 1);
+    assert.equal(brokenNested.json?.errors?.some((e) => e.code === 'broken_source'), true);
+
+    // Canonical ## 高频规则 and legacy read-compatibility both extract pitfalls
+    writeRel(
+      bundleDir,
+      'wiki/rules-canonical.md',
+      `---
+type: method
+title: 高频规则测试页
+status: active
+authority: human
+sources:
+  - ../cases/2026/retail/deep-case.md
+---
+
+# 高频规则测试页
+
+## 高频规则
+
+先核对真实购买频次，再谈会员分层。
+`,
+    );
+    const legacyHeading = '高频防' + '线';
+    writeRel(
+      bundleDir,
+      'wiki/rules-legacy.md',
+      `---
+type: method
+title: 旧版标题兼容页
+status: active
+authority: human
+sources:
+  - ../cases/2026/retail/deep-case.md
+---
+
+# 旧版标题兼容页
+
+## ${legacyHeading}
+
+存量用户文档中的旧标题仍可无损提取注意事项。
+`,
+    );
+    const loadedCompat = bundleLib.loadBundle(bundleDir);
+    const canonicalPage = loadedCompat.wikiPages.find((p) => p.relPath === 'wiki/rules-canonical.md');
+    const legacyPage = loadedCompat.wikiPages.find((p) => p.relPath === 'wiki/rules-legacy.md');
+    assert.match(canonicalPage?.pitfalls || '', /购买频次/);
+    assert.match(legacyPage?.pitfalls || '', /存量用户文档/);
+  } finally {
+    sb.cleanup();
+  }
+
+  // 4. Zero stale internal OKF comments in scripts/
+  const scriptsDir = join(SKILL_ROOT, 'scripts');
+  for (const file of walkAllFiles(scriptsDir)) {
+    const content = readFileSync(file, 'utf8');
+    assert.equal(/\bOKF\b/i.test(content), false, `${file} must not contain stale OKF jargon`);
   }
 });

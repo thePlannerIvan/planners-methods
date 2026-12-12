@@ -123,6 +123,16 @@ function emit(payload, { textMode = false, formatText = null } = {}) {
   }
 }
 
+function resolveToday(rawToday) {
+  const today = rawToday !== null && rawToday !== undefined
+    ? String(rawToday).trim()
+    : (process.env.PLANNERS_METHODS_TODAY?.trim() || new Date().toISOString().slice(0, 10));
+  if (!isValidIsoDate(today)) {
+    throw new CliUsageError(`--today / PLANNERS_METHODS_TODAY 必须是合法的 YYYY-MM-DD 日期，收到：${today}`);
+  }
+  return today;
+}
+
 function parseCatalogFiltersAndToday(opts) {
   if (opts.type !== null && !opts.type.trim()) {
     throw new CliUsageError('--type 不能为空');
@@ -136,13 +146,7 @@ function parseCatalogFiltersAndToday(opts) {
   const typeFilter = opts.type ? opts.type.trim() : null;
   const domainFilters = opts.domain.map((d) => d.trim());
   const appliesToFilter = opts['applies-to'] ? opts['applies-to'].trim() : null;
-
-  const today = opts.today !== null
-    ? opts.today.trim()
-    : (process.env.PLANNERS_METHODS_TODAY?.trim() || new Date().toISOString().slice(0, 10));
-  if (!isValidIsoDate(today)) {
-    throw new CliUsageError(`--today / PLANNERS_METHODS_TODAY 必须是合法的 YYYY-MM-DD 日期，收到：${today}`);
-  }
+  const today = resolveToday(opts.today);
 
   return { typeFilter, domainFilters, appliesToFilter, today };
 }
@@ -267,6 +271,7 @@ const COMMANDS = {
 选项:
   --wiki-dir <dir>       显式指定知识包路径（测试或覆盖优先级）
   --config-path <path>   指定用户配置文件路径
+  --optional             兼容下游可选探针调用（未配置知识包时保持退出码 0）
   --text                 以文本格式输出
   --help, -h             查看本命令帮助
 `,
@@ -275,6 +280,7 @@ const COMMANDS = {
         flags: {
           'wiki-dir': 'string',
           'config-path': 'string',
+          optional: 'boolean',
           text: 'boolean',
         },
         minPositional: 0,
@@ -322,6 +328,7 @@ const COMMANDS = {
 选项:
   --wiki-dir <dir>       显式指定知识包路径
   --config-path <path>   指定用户配置文件路径
+  --today <YYYY-MM-DD>   覆盖鲜度判定基准日期（亦可用 PLANNERS_METHODS_TODAY 环境变量）
   --optional             未配置知识包时优雅返回 configured: false 并以退出码 0 退出
   --text                 以人类可读文本格式输出
   --help, -h             查看本命令帮助
@@ -331,6 +338,7 @@ const COMMANDS = {
         flags: {
           'wiki-dir': 'string',
           'config-path': 'string',
+          today: 'string',
           optional: 'boolean',
           text: 'boolean',
         },
@@ -342,14 +350,16 @@ const COMMANDS = {
         return 0;
       }
       const { opts } = parsed;
-      const resolved = resolveActiveBundle(opts, { required: !opts.optional, requireExists: false });
+      const today = resolveToday(opts.today);
+      const resolved = resolveActiveBundle(opts, { required: !opts.optional, requireExists: Boolean(opts.optional) });
       if (!resolved.ready) {
         const payload = {
           ok: true,
           configured: false,
           skipped: true,
           source: resolved.source,
-          wiki_dir: null,
+          wiki_dir: resolved.wikiDir,
+          checked_at: today,
           hint: UNCONFIGURED_HINT,
         };
         emit(payload, {
@@ -359,7 +369,7 @@ const COMMANDS = {
         return 0;
       }
 
-      const report = checkBundle(resolved.wikiDir);
+      const report = checkBundle(resolved.wikiDir, { today });
       emit(report, { textMode: opts.text, formatText: formatCheckText });
       return report.ok ? 0 : 1;
     },
@@ -675,6 +685,7 @@ const COMMANDS = {
   --config-path <path>   指定用户配置文件路径
   --output, --out <path> 输出 HTML 路径（默认 <wiki-dir>/wiki-viewer.html）
   --title <text>         自定义阅读页标题
+  --today <YYYY-MM-DD>   覆盖鲜度判定与生成基准日期（亦可用 PLANNERS_METHODS_TODAY 环境变量）
   --text                 以文本格式输出
   --help, -h             查看本命令帮助
 `,
@@ -686,6 +697,7 @@ const COMMANDS = {
           out: 'string',
           output: 'string',
           title: 'string',
+          today: 'string',
           text: 'boolean',
         },
         minPositional: 0,
@@ -699,10 +711,12 @@ const COMMANDS = {
         throw new CliUsageError('--out 与 --output 不能同时指定不同的输出路径');
       }
       const { opts } = parsed;
+      const today = resolveToday(opts.today);
       const resolved = resolveActiveBundle(opts, { required: true, requireExists: true });
       const result = renderBundle(resolved.wikiDir, {
         outPath: opts.output || opts.out || null,
         title: opts.title || null,
+        today,
       });
       emit(result, {
         textMode: opts.text,

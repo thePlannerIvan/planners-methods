@@ -258,6 +258,14 @@ test('Zero private host paths, private workspace refs, or watermark typos across
     ['misspelled domain', new RegExp('\\bdem' + 'ith\\.info\\b', 'i')],
     ['retired private skill name', new RegExp('planners-method-' + 'wiki')],
   ];
+  const forbiddenGlossaryTerms = [
+    ['forbidden term: working-draft', new RegExp('工作' + '稿')],
+    ['forbidden term: source-index-cn', new RegExp('来源' + '索引')],
+    ['forbidden term: audit-ledger-cn', new RegExp('审计' + '底账')],
+    ['forbidden term: review/revision-page', new RegExp('(?:审阅|修订)' + '页')],
+    ['forbidden term: workbench-misuse', new RegExp('(?:Storyline |核查)' + '工作台')],
+    ['forbidden term: guardrail/defense-line', new RegExp('护' + '栏|防' + '线')],
+  ];
 
   const files = walkTextFiles(SKILL_ROOT);
   assert.ok(files.length >= 10, 'Expected active planners-methods files to scan');
@@ -266,6 +274,11 @@ test('Zero private host paths, private workspace refs, or watermark typos across
     const text = readFileSync(absPath, 'utf8');
     for (const [label, regex] of forbiddenPatterns) {
       assert.ok(!regex.test(text), `${relPath} contains ${label}`);
+    }
+    if (relPath !== 'GLOSSARY.md') {
+      for (const [label, regex] of forbiddenGlossaryTerms) {
+        assert.ok(!regex.test(text), `${relPath} contains ${label}`);
+      }
     }
   }
 });

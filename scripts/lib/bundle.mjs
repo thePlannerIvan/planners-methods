@@ -93,10 +93,25 @@ export function normalizeRelativeRef(raw) {
   return cleaned ? posix.normalize(cleaned) : '';
 }
 
-export function normalizeCaseSource(src) {
-  const trimmed = String(src ?? '').trim();
-  if (!/^(?:\.\.?\/)?cases\//.test(trimmed)) return null;
-  return normalizeRelativeRef(trimmed);
+export function normalizeCaseSource(src, fromRelPath = null) {
+  const trimmed = String(src ?? '').trim().split('#', 1)[0].trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('cases/') || trimmed.startsWith('./cases/')) {
+    return posix.normalize(trimmed);
+  }
+  if (/^(?:\.\.?\/)+cases\//.test(trimmed)) {
+    if (fromRelPath) {
+      const fromDir = posix.dirname(fromRelPath);
+      return posix.normalize(fromDir === '.' ? trimmed : posix.join(fromDir, trimmed));
+    }
+    return normalizeRelativeRef(trimmed);
+  }
+  if (fromRelPath && String(fromRelPath).startsWith('cases/') && /^\.\.?\//.test(trimmed)) {
+    const fromDir = posix.dirname(fromRelPath);
+    const joined = posix.normalize(posix.join(fromDir, trimmed));
+    if (joined.startsWith('cases/')) return joined;
+  }
+  return null;
 }
 
 function toPosix(p) {
@@ -159,7 +174,7 @@ function stripInlineComment(valRaw) {
 }
 
 /**
- * Forgiving YAML frontmatter parser (zero external deps, OKF-tolerant).
+ * Forgiving YAML frontmatter parser (zero external deps, extensible metadata).
  * Supports scalars, inline arrays, multi-line `- item` lists, and one-level nested maps.
  */
 export function parseFrontmatter(raw) {
@@ -378,7 +393,8 @@ export function loadBundle(wikiDir) {
       staleAfter: asScalarString(fm.stale_after),
       updated: asScalarString(fm.updated),
       summary: asScalarString(fm.summary) || firstParagraphSummary(body, sections),
-      pitfalls: findSnippet(sections, /(误用|避坑|红线|失效|反模式|Pitfall|Anti-pattern)/i),
+      // Read-compatibility for legacy external user pages still using the retired heading
+      pitfalls: findSnippet(sections, new RegExp('(误用|避坑|红线|高频规则|高频防' + '线|失效|反模式|Pitfall|Anti-pattern)', 'i')),
       pageStructure: findSnippet(sections, /(页面表达|页序|论证结构|Slide|Page Structure)/i),
       headings: sections.map((s) => s.heading),
       sections,

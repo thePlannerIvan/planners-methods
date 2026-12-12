@@ -24,6 +24,9 @@ export function checkBundle(
   wikiDir,
   { today = new Date().toISOString().slice(0, 10) } = {},
 ) {
+  if (!isValidIsoDate(today)) {
+    throw new Error(`--today / PLANNERS_METHODS_TODAY 必须是合法的 YYYY-MM-DD 日期，收到：${today}`);
+  }
   const bundle = loadBundle(wikiDir);
   const errors = [];
   const warnings = [];
@@ -63,10 +66,10 @@ export function checkBundle(
 
     // Broken `sources` pointing to missing `cases/...`
     for (const src of page.sources) {
-      const normCase = normalizeCaseSource(src);
+      const normCase = normalizeCaseSource(src, page.relPath);
       if (normCase) {
         const valid =
-          !normCase.startsWith('..')
+          normCase.startsWith('cases/')
           && (bundle.pageMap.has(normCase) || isValidLocalBundleFile(bundle.wikiDir, normCase));
         if (!valid) {
           errors.push({
