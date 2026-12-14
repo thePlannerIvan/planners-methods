@@ -365,36 +365,56 @@ test('Downstream proposal & bypage skills feature Catalog-First strong reminders
   const proposalSkill = readFileSync(proposalSkillPath, 'utf8');
   for (const needle of [
     '强提醒',
-    'planners-methods/scripts/methods.mjs list --applies-to proposal --optional --text',
+    'planners-methods',
+    'Catalog-First',
     '3–5',
-    '--optional',
+    '可选增强',
     '不设门禁',
   ]) {
     assert.ok(proposalSkill.includes(needle), `planners-proposal/SKILL.md missing "${needle}"`);
   }
+  assert.ok(
+    !proposalSkill.includes('methods.mjs'),
+    'planners-proposal/SKILL.md should use a context pointer to planners-methods rather than copying methods.mjs CLI flags',
+  );
   const propPlaybook = proposalSkill.slice(proposalSkill.indexOf('## 执行路线'));
-  const propReminderIdx = propPlaybook.indexOf('methods.mjs list --applies-to proposal --optional --text');
-  const propDraftIdx = propPlaybook.indexOf('3. **撰写与校验 `storyline.md`**');
+  const propReminderIdx = propPlaybook.indexOf('planners-methods');
+  const propDraftMatch = propPlaybook.match(/\n\d+\.\s+\*\*[^\n]*storyline\.md/);
+  const propDraftIdx = propDraftMatch ? propDraftMatch.index : -1;
   assert.ok(
     propReminderIdx !== -1 && propDraftIdx !== -1 && propReminderIdx < propDraftIdx,
     'planners-proposal/SKILL.md strong reminder must appear BEFORE drafting storyline.md',
   );
-  const propValidator = readFileSync(join(proposalDir, 'scripts', 'validate-storyline-doc.mjs'), 'utf8');
-  assert.ok(!propValidator.includes('planners-methods'), 'planners-proposal validator must NOT add a hard gate on planners-methods');
+  const propScriptsDir = join(proposalDir, 'scripts');
+  if (existsSync(propScriptsDir)) {
+    for (const entry of readdirSync(propScriptsDir, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const scriptPath = join(entry.parentPath ?? propScriptsDir, entry.name);
+      assert.ok(
+        !readFileSync(scriptPath, 'utf8').includes('planners-methods'),
+        `planners-proposal script ${relative(proposalDir, scriptPath)} must NOT add a hard gate on planners-methods`,
+      );
+    }
+  }
 
   const bypageSkill = readFileSync(bypageSkillPath, 'utf8');
   for (const needle of [
     '强提醒',
-    'planners-methods/scripts/methods.mjs list --applies-to bypage --optional --text',
+    'planners-methods',
+    'Catalog-First',
     'expression',
-    '--optional',
+    '可选增强',
     '不设门禁',
   ]) {
     assert.ok(bypageSkill.includes(needle), `planners-bypage/SKILL.md missing "${needle}"`);
   }
+  assert.ok(
+    !bypageSkill.includes('methods.mjs'),
+    'planners-bypage/SKILL.md should use a context pointer to planners-methods rather than copying methods.mjs CLI flags',
+  );
   const bypagePlaybook = bypageSkill.slice(bypageSkill.indexOf('## 执行路线'));
-  const bypageReminderIdx = bypagePlaybook.indexOf('methods.mjs list --applies-to bypage --optional --text');
-  const bypageSlideCopyIdx = bypagePlaybook.indexOf('运用 `slide-copy` 展开每页内容');
+  const bypageReminderIdx = bypagePlaybook.indexOf('planners-methods');
+  const bypageSlideCopyIdx = bypagePlaybook.indexOf('slide-copy');
   assert.ok(
     bypageReminderIdx !== -1 && bypageSlideCopyIdx !== -1 && bypageReminderIdx < bypageSlideCopyIdx,
     'planners-bypage/SKILL.md strong reminder must appear BEFORE drafting slide copy',
