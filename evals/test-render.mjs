@@ -283,7 +283,14 @@ test('rendered HTML enforces offline zero-external-URL, canonical watermark, wor
 
     // Core UI landmarks exist in rendered HTML (including always-available self-reload entry)
     assert.match(html, /class=["'][^"']*topbar/);
-    assert.match(html, /class=["'][^"']*brand-mark/);
+    const tab = html.match(/<link[^>]*rel="icon"[^>]*href="data:image\/svg\+xml,([^"]+)"/);
+    assert.ok(tab, 'The standalone viewer needs its own embedded tab icon');
+    const header = html.match(/<svg class="brand-mark"[^>]*>[\s\S]*?<\/svg>/);
+    assert.ok(header);
+    for (const mark of [header[0], decodeURIComponent(tab[1])]) {
+      assert.match(mark, /viewBox="0 0 24 24"/);
+      assert.match(mark, /A11\.5 11\.5 /, 'Methods uses the curved Desk cutout');
+    }
     assert.match(html, /id=["']reloadBtn["']/);
     assert.match(html, /id=["']searchInput["']/);
     assert.match(html, /id=["']inspectorPanel["']/);

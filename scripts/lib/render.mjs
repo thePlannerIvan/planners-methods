@@ -269,6 +269,7 @@ export function buildViewerHtml(payload) {
   <meta name="color-scheme" content="light dark">
   <meta name="author" content="${CANONICAL_WATERMARK}">
   <title>${safeTitle}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cstyle%3E%3Aroot%7Bcolor%3A%23111113%7D%40media%28prefers-color-scheme%3Adark%29%7B%3Aroot%7Bcolor%3A%23F4F4F6%7D%7D%3C%2Fstyle%3E%3Cpath%20fill%3D%22currentColor%22%20d%3D%22M4.25%204.25H19.75V8.25A11.5%2011.5%200%200%200%208.25%2019.75H4.25Z%22%2F%3E%3Cpath%20fill%3D%22var%28--spot%2C%20%23E24B2B%29%22%20d%3D%22M19.75%2011.95A7.8%207.8%200%200%200%2011.95%2019.75H19.75Z%22%2F%3E%3C%2Fsvg%3E">
   <style id="workbench-tokens">
 ${tokensCss}
   </style>
@@ -280,10 +281,9 @@ ${viewerCss}
   <header class="topbar" role="banner">
     <div class="top-left">
       <div class="brand">
-        <svg class="brand-mark" width="22" height="22" viewBox="16 16 68 68" role="img" aria-label="planners-methods" focusable="false">
-          <path d="M20 25.5 A3.5 3.5 0 0 1 23.5 22 H33.5 A3.5 3.5 0 0 1 37 25.5 V59 H54.5 A3.5 3.5 0 0 1 58 62.5 V72.5 A3.5 3.5 0 0 1 54.5 76 H20 Z" fill="currentColor"/>
-          <circle cx="55" cy="42" r="14.5" fill="var(--wb-brand-seal)"/>
-          <circle cx="70" cy="68" r="7" fill="currentColor"/>
+        <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" role="img" aria-label="planners-methods" focusable="false">
+          <path fill="currentColor" d="M4.25 4.25H19.75V8.25A11.5 11.5 0 0 0 8.25 19.75H4.25Z"/>
+          <path fill="var(--spot, #E24B2B)" d="M19.75 11.95A7.8 7.8 0 0 0 11.95 19.75H19.75Z"/>
         </svg>
         <div class="brand-meta">
           <strong id="bundleTitle">${safeTitle}</strong>

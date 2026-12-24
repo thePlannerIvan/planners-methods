@@ -66,6 +66,7 @@ body {
 }
 
 .brand {
+  --spot: var(--wb-brand-seal);
   display: flex;
   align-items: center;
   gap: 9px;
