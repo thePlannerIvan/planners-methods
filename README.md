@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://demyth.info/skills/#planners-methods" title="点击观看 1080p 有声完整产品演示">
-    <img src="https://demyth.info/skills/media/planners-methods-preview-v1.webp" alt="Planners Methods 产品交互演示：把你的经验，炼成方法库" width="100%" />
+    <img src="https://demyth.info/skills/media/planners-methods-preview-v4.webp" alt="Planners Methods 产品交互演示：把你的经验，炼成方法库" width="100%" />
   </a>
 </p>
 
