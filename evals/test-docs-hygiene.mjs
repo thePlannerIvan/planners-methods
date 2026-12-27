@@ -148,6 +148,8 @@ test('README.md, references/schema-and-extraction.md, GLOSSARY.md & ADRs stay st
   assert.equal(pkg.version, '1.2.0', 'package.json version must remain 1.2.0');
 
   const readme = readFileSync(readmePath, 'utf8');
+  assert.match(readme, /\]\(TECHNICAL\.md\)/);
+  const docs = readme + '\n' + readFileSync(join(SKILL_ROOT, 'TECHNICAL.md'), 'utf8');
   for (const required of [
     'AGPL-3.0',
     'npx skills add https://github.com/thePlannerIvan/planners-methods --skill planners-methods',
@@ -162,7 +164,7 @@ test('README.md, references/schema-and-extraction.md, GLOSSARY.md & ADRs stay st
     'Lawyif@163.com',
     ...STARTER_TYPES,
   ]) {
-    assert.ok(readme.includes(required), `README.md missing "${required}"`);
+    assert.ok(docs.includes(required), `README.md missing "${required}"`);
   }
 
   const ref = readFileSync(refPath, 'utf8');
@@ -223,6 +225,7 @@ test('All local Markdown links in active docs resolve strictly inside planners-m
   const docs = [
     join(SKILL_ROOT, 'SKILL.md'),
     join(SKILL_ROOT, 'README.md'),
+    join(SKILL_ROOT, 'TECHNICAL.md'),
     join(SKILL_ROOT, 'GLOSSARY.md'),
     join(SKILL_ROOT, 'references', 'schema-and-extraction.md'),
   ];
