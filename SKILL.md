@@ -28,7 +28,7 @@ description: 检索与维护个人工作方法库（策略方法、提案叙事�
 | `query [keywords...]` | **辅助查词**：按关键词定位冷门概念、反查案例或展开关联邻页 | 精确搜词或沿链接追上下文时补用 | 读匹配结果、避坑红线与前 5 条邻页 |
 | `scan` / `extract` | 扫描历史项目（跳过媒体缓存与云占位）并抽取正文 | 提炼初版或增量补扫新项目时 | 按资料密度分流精读；汇总跳过项（`cloud_only`） |
 | `check` | 校验硬错误并列出过期页、收件箱等治理提醒 | 每次写入、修订、合并或归档后 | 清零硬错（退出码 `0`），过期人工页交用户拍板 |
-| `render` | 生成零外链单文件离线阅读页（`wiki-viewer.html`） | 初版提炼、批量更新或全景查阅时 | 打开 HTML 查阅；网页批注可挂 `planners-review-core` |
+| `render` | 生成零外链单文件离线阅读页（`wiki-viewer.html`） | 初版提炼、批量更新或全景查阅时 | 打开 HTML 查阅；用户需要批注时调用 `planners-annotate` |
 
 ## 执行路线（Playbook）
 
@@ -51,5 +51,9 @@ description: 检索与维护个人工作方法库（策略方法、提案叙事�
 - **完成判据**：选定收件箱条目已吸收，每篇到期或冲突人工页均经用户拍板处理，归档页已迁入 `archive-index.md`，`check` 退出码 `0`。
 
 ### 分支 5：体检与导出阅读页（Check & Render）
-- 运行 `check --text` 清零硬错，向用户汇报过期人工页与治理提醒并询问是否切入分支 4，随后运行 `render` 更新离线阅读页（需网页批注时可挂载 `planners-review-core`）。
+- 运行 `check --text` 清零硬错，向用户汇报过期人工页与治理提醒并询问是否切入分支 4，随后运行 `render` 更新离线阅读页。
 - **完成判据**：`check` 退出码 `0`，离线阅读页已重编，关键治理提醒已同步给用户。
+
+### 可选网页批注
+
+普通阅读无需安装。仅在用户要求批注 HTML 时，在 `planners-annotate` 目录运行 `node scripts/annotate.mjs --entry <产物.html> --json`，按该 Skill 指引打开副本。缺失时提示 `npx skills add thePlannerIvan/planners-annotate` 和 `npx skills add thePlannerIvan/planners-review-core`。批注只作待确认建议，保留原始证据与人工锁定内容。经确认后按入库流程更新并重建阅读页。
